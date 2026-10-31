@@ -334,8 +334,8 @@ export function StoryboardTab() {
           margin-top: var(--space-md);
           padding: 12px 16px;
           border-radius: 8px;
-          background: rgba(244, 67, 54, 0.1);
-          border: 1px solid rgba(244, 67, 54, 0.4);
+          background: var(--error-surface);
+          border: 1px solid var(--error-border);
           color: var(--error);
           font-size: var(--font-size-md);
         }

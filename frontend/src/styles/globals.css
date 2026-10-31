@@ -1,22 +1,45 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
-  --bg-primary: #FFFFFF;
-  --bg-secondary: #FAFAFA;
-  --bg-tertiary: #F5F5F5;
-  --border-default: #E8E8E8;
-  --border-hover: #D4D4D4;
-  --text-primary: #1A1A1A;
-  --text-secondary: #6B6B6B;
-  /* #767676 = 4.54:1 on white — the old #9B9B9B failed WCAG AA for body-size text */
-  --text-muted: #767676;
-  --accent-primary: #000000;
+  /* Gray ramp — single source for every neutral (UIV-003 long-term).
+     Dark mode ([data-theme='dark']) overrides only this ramp + shadows. */
+  --gray-1: #FFFFFF;
+  --gray-2: #FAFAFA;
+  --gray-3: #F5F5F5;
+  --gray-4: #E8E8E8;
+  --gray-5: #D4D4D4;
+  --gray-6: #9B9B9B; /* decorative only (scrollbar hover) */
+  --gray-7: #767676; /* muted text — 4.54:1 on gray-1 */
+  --gray-8: #6B6B6B; /* secondary text — 5.33:1 on gray-1 */
+  --gray-9: #1A1A1A; /* primary text */
+  --gray-10: #000000;
+
+  --bg-primary: var(--gray-1);
+  --bg-secondary: var(--gray-2);
+  --bg-tertiary: var(--gray-3);
+  --border-default: var(--gray-4);
+  --border-hover: var(--gray-5);
+  --text-primary: var(--gray-9);
+  --text-secondary: var(--gray-8);
+  --text-muted: var(--gray-7);
+  --accent-primary: var(--gray-10);
   --accent-hover: #333333;
+  --accent-disabled: #B3B3B3;
+
+  /* Semantic colors + their surface tints (ladder: base / surface / border). */
   --success: #4CAF50;
+  --success-surface: rgba(76, 175, 80, 0.1);
   --warning: #FF9800;
+  --warning-surface: rgba(255, 152, 0, 0.1);
   --error: #F44336;
+  --error-surface: rgba(244, 67, 54, 0.1);
+  --error-surface-strong: rgba(244, 67, 54, 0.18);
+  --error-border: rgba(244, 67, 54, 0.4);
   --info: #2196F3;
-  
+  --info-surface: rgba(33, 150, 243, 0.1);
+
+  --focus-ring: 0 0 0 3px rgba(0,0,0,0.05);
+
   --shadow-subtle: 0 1px 3px rgba(0,0,0,0.04);
   --shadow-elevated: 0 4px 12px rgba(0,0,0,0.08);
 
@@ -284,7 +307,7 @@ body {
 
 .input:focus {
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(0,0,0,0.05);
+  box-shadow: var(--focus-ring);
 }
 
 .input::placeholder {
@@ -353,17 +376,17 @@ body {
 }
 
 .badge-success {
-  background: rgba(76, 175, 80, 0.1);
+  background: var(--success-surface);
   color: var(--success);
 }
 
 .badge-warning {
-  background: rgba(255, 152, 0, 0.1);
+  background: var(--warning-surface);
   color: var(--warning);
 }
 
 .badge-error {
-  background: rgba(244, 67, 54, 0.1);
+  background: var(--error-surface);
   color: var(--error);
 }
 

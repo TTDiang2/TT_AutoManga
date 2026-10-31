@@ -555,7 +555,7 @@ export function AssetTab() {
                   <div key={groupName} style={{ marginBottom: '4px' }}>
                     <div
                       className={`group-item ${activeGroup === groupName ? 'active' : ''}`}
-                      style={{ padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', background: activeGroup === groupName ? '#5b8def' : 'var(--bg-tertiary)', color: activeGroup === groupName ? 'white' : 'var(--text-secondary)', fontSize: '11px', fontWeight: 500, marginBottom: '2px' }}
+                      style={{ padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', background: activeGroup === groupName ? 'var(--accent-primary)' : 'var(--bg-tertiary)', color: activeGroup === groupName ? 'var(--bg-primary)' : 'var(--text-secondary)', fontSize: '11px', fontWeight: 500, marginBottom: '2px' }}
                       onClick={() => setAssetsView({ activeGroup: groupName, currentFolder: null })}
                     >
                       {groupName === '__ungrouped__' ? 'Ungrouped' : groupName} ({folders.length})
@@ -697,15 +697,15 @@ export function AssetTab() {
           color: var(--text-secondary);
         }
         .status-badge.ready {
-          background: rgba(76, 175, 80, 0.1);
+          background: var(--success-surface);
           color: var(--success);
         }
         .status-badge.pending {
-          background: rgba(33, 150, 243, 0.1);
+          background: var(--info-surface);
           color: var(--info);
         }
         .status-badge.error {
-          background: rgba(244, 67, 54, 0.1);
+          background: var(--error-surface);
           color: var(--error);
         }
         .slot-preview {

@@ -678,10 +678,10 @@
 .composer-prop-delete {
   margin-top: var(--space-sm);
   padding: var(--space-sm);
-  border: 1px solid #FCA5A5;
+  border: 1px solid var(--error-border);
   border-radius: var(--radius-sm);
-  background: #FEF2F2;
-  color: #EF4444;
+  background: var(--error-surface);
+  color: var(--error);
   cursor: pointer;
   font-size: var(--font-size-xs);
   text-align: center;
@@ -693,7 +693,7 @@
 }
 
 .composer-prop-delete:hover {
-  background: #FEE2E2;
+  background: var(--error-surface-strong);
 }
 
 .composer-no-selection {
@@ -1152,7 +1152,7 @@
 }
 
 .composer-template-menu-delete:hover {
-  background: rgba(244, 67, 54, 0.1);
+  background: var(--error-surface);
   color: var(--error);
 }
 
