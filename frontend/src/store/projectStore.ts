@@ -2,6 +2,16 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Panel, Project, AppSettings, TabId, Character } from '../types';
 
+/** Where the user left off in the Assets tab (AssetHub). Persisted so the
+ * archive view / folder selection survives tab switches and reloads —
+ * component useState used to reset it to the default on every tab switch. */
+export interface AssetsViewState {
+  viewMode: 'generated' | 'archive';
+  currentFolder: string | null;
+  activeGroup: string | null;
+  folderSortBy: 'order' | 'name' | 'created';
+}
+
 interface ProjectStore {
   currentProject: Project | null;
   panels: Panel[];
@@ -12,6 +22,7 @@ interface ProjectStore {
   promptMode: 'turbo' | 'tags';
   composerProjectId: string | null;
   generatingPanels: string[];
+  assetsView: AssetsViewState;
 
   setCurrentProject: (project: Project | null) => void;
   setComposerProjectId: (id: string | null) => void;
@@ -31,6 +42,7 @@ interface ProjectStore {
   removeCharacter: (id: string) => void;
   extractCharactersFromPanels: () => Character[];
   setPromptMode: (mode: 'turbo' | 'tags') => void;
+  setAssetsView: (patch: Partial<AssetsViewState>) => void;
   startGenerating: (panelId: string) => void;
   stopGenerating: (panelId: string) => void;
   loadProjectWithImages: (projectId: string) => Promise<void>;
@@ -81,6 +93,7 @@ export const useProjectStore = create<ProjectStore>()(
       isLoading: false,
       promptMode: 'turbo',
       composerProjectId: null,
+      assetsView: { viewMode: 'generated', currentFolder: null, activeGroup: null, folderSortBy: 'order' },
 
       setCurrentProject: (project) => {
         const storedPanels: Panel[] = get().panels || [];
@@ -206,6 +219,8 @@ export const useProjectStore = create<ProjectStore>()(
 
       setPromptMode: (promptMode) => set({ promptMode }),
 
+      setAssetsView: (patch) => set((state) => ({ assetsView: { ...state.assetsView, ...patch } })),
+
       setComposerProjectId: (id) => set({ composerProjectId: id }),
     }),
     {
@@ -213,11 +228,12 @@ export const useProjectStore = create<ProjectStore>()(
       partialize: (state) => ({
         settings: state.settings,
         activeTab: state.activeTab,
+        promptMode: state.promptMode,
+        assetsView: state.assetsView,
         characters: state.characters?.map((c) => {
           const { image: _image, ...charData } = c;
           return charData;
         }),
-        promptMode: state.promptMode,
         panels: state.panels?.map((p) => {
           const { image: _image, ...panelData } = p;
           return panelData;

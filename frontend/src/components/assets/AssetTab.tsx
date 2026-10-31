@@ -225,16 +225,18 @@ function ArchiveItem({ img, isSelected, isMoveMenuOpen, folders, onSelect, onDel
 
 export function AssetTab() {
   const { panels, updatePanelImage, settings, currentProject, promptMode, setPromptMode, generatingPanels, startGenerating, stopGenerating } = useProjectStore();
+  // View position (which view, which folder) lives in the store, not local
+  // state — switching tabs unmounts this component and used to bounce the
+  // user back to the default Generated / All-Folders view every time.
+  const assetsView = useProjectStore((s) => s.assetsView);
+  const setAssetsView = useProjectStore((s) => s.setAssetsView);
+  const { viewMode, currentFolder, activeGroup, folderSortBy } = assetsView;
   const { t } = useTranslation();
   const [panelStatuses, setPanelStatuses] = useState<Record<string, ImageStatus>>({});
   const [panelErrors, setPanelErrors] = useState<Record<string, string>>({});
   const [swarmUIConnected, setSwarmUIConnected] = useState<boolean | null>(null);
-  const [viewMode, setViewMode] = useState<'generated' | 'archive'>('generated');
   const [archiveImages, setArchiveImages] = useState<ArchiveImageMeta[]>([]);
   const [archiveFolders, setArchiveFolders] = useState<ArchiveFolderMeta[]>([]);
-  const [folderSortBy, setFolderSortBy] = useState<'order' | 'name' | 'created'>('order');
-  const [currentFolder, setCurrentFolder] = useState<string | null>(null);
-  const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [selectedArchiveImage, setSelectedArchiveImage] = useState<string | null>(null);
   const [movingImageId, setMovingImageId] = useState<string | null>(null);
 
@@ -350,7 +352,7 @@ export function AssetTab() {
     if (!confirm('Delete this folder and all images in it?')) return;
     try {
       await fetch(`/api/archive/folders/${folderId}`, { method: 'DELETE' });
-      if (currentFolder === folderId) setCurrentFolder(null);
+      if (currentFolder === folderId) setAssetsView({ currentFolder: null });
       loadArchive();
     } catch (err) {
       console.error('Failed to delete folder:', err);
@@ -477,14 +479,14 @@ export function AssetTab() {
           <div className="view-toggle" style={{ marginLeft: '16px', display: 'flex', gap: '4px', padding: '4px', background: 'var(--bg-tertiary)', borderRadius: '8px' }}>
             <button
               className={`view-btn ${viewMode === 'generated' ? 'active' : ''}`}
-              onClick={() => setViewMode('generated')}
+              onClick={() => setAssetsView({ viewMode: 'generated' })}
               style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: viewMode === 'generated' ? 'var(--accent-primary)' : 'transparent', color: viewMode === 'generated' ? 'white' : 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px' }}
             >
               Generated
             </button>
             <button
               className={`view-btn ${viewMode === 'archive' ? 'active' : ''}`}
-              onClick={() => setViewMode('archive')}
+              onClick={() => setAssetsView({ viewMode: 'archive' })}
               style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: viewMode === 'archive' ? 'var(--accent-primary)' : 'transparent', color: viewMode === 'archive' ? 'white' : 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px' }}
             >
               Archive
@@ -518,7 +520,7 @@ export function AssetTab() {
               <div style={{ display: 'flex', gap: '4px' }}>
                 <select
                   value={folderSortBy}
-                  onChange={(e) => { const v = e.target.value as 'order' | 'name' | 'created'; setFolderSortBy(v); loadArchive(); }}
+                  onChange={(e) => { const v = e.target.value as 'order' | 'name' | 'created'; setAssetsView({ folderSortBy: v }); loadArchive(); }}
                   style={{ fontSize: '10px', padding: '2px 4px', borderRadius: '4px', background: 'var(--bg-tertiary)', color: 'var(--text-primary)', border: '1px solid var(--border-default)' }}
                 >
                   <option value="order">Default</option>
@@ -532,7 +534,7 @@ export function AssetTab() {
               <div
                 className={`group-item ${activeGroup === null ? 'active' : ''}`}
                 style={{ padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', background: activeGroup === null ? 'var(--accent-primary)' : 'transparent', color: activeGroup === null ? 'white' : 'inherit', fontSize: '12px', fontWeight: 600 }}
-                onClick={() => { setActiveGroup(null); setCurrentFolder(null); }}
+                onClick={() => setAssetsView({ activeGroup: null, currentFolder: null })}
               >
                 All Folders
               </div>
@@ -554,7 +556,7 @@ export function AssetTab() {
                     <div
                       className={`group-item ${activeGroup === groupName ? 'active' : ''}`}
                       style={{ padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', background: activeGroup === groupName ? '#5b8def' : 'var(--bg-tertiary)', color: activeGroup === groupName ? 'white' : 'var(--text-secondary)', fontSize: '11px', fontWeight: 500, marginBottom: '2px' }}
-                      onClick={() => { setActiveGroup(groupName); setCurrentFolder(null); }}
+                      onClick={() => setAssetsView({ activeGroup: groupName, currentFolder: null })}
                     >
                       {groupName === '__ungrouped__' ? 'Ungrouped' : groupName} ({folders.length})
                     </div>
@@ -571,7 +573,7 @@ export function AssetTab() {
                           marginLeft: '12px',
                           marginBottom: '2px',
                         }}
-                        onClick={() => setCurrentFolder(folder.id)}
+                        onClick={() => setAssetsView({ currentFolder: folder.id })}
                       >
                         <div className="flex justify-between items-center" style={{ padding: '6px 10px', width: '100%' }}>
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, fontSize: '12px' }}>{folder.name}</span>
