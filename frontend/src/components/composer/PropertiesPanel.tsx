@@ -167,6 +167,7 @@ function PageLevelControls({
             value={borderWidth}
             onChange={e => handleBorderChange(+e.target.value)}
             style={{ width: '70%' }}
+            aria-label="Frame Border"
           />
           <span style={{ fontSize: 11, color: 'var(--text-muted)', width: '30%', textAlign: 'right' }}>
             {hasFrames ? `${borderWidth}px` : '—'}
@@ -211,6 +212,7 @@ function PageLevelControls({
             value={gapPercent}
             onChange={e => setGapPercent(+e.target.value)}
             style={{ width: '70%' }}
+            aria-label="Auto Gap"
           />
           <span style={{ fontSize: 11, color: 'var(--text-muted)', width: '15%', textAlign: 'right' }}>
             {gapPercent}%

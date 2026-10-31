@@ -30,14 +30,16 @@ export function Sidebar() {
       <div className="sidebar-logo">AM</div>
       <nav className="sidebar-nav">
         {tabs.map((tab) => (
-          <div
+          <button
             key={tab.id}
+            type="button"
             className={`nav-item ${activeTab === tab.id ? 'active' : ''}`}
             onClick={() => setActiveTab(tab.id)}
+            aria-current={activeTab === tab.id ? 'page' : undefined}
           >
             {tab.icon}
             <span className="nav-tooltip">{t.tabs[tab.id]}</span>
-          </div>
+          </button>
         ))}
       </nav>
     </aside>

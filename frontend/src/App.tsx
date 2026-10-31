@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { Sidebar } from './components/layout/Sidebar';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { ToastHost } from './components/Toast';
 import { StoryboardTab } from './components/storyboard/StoryboardTab';
 import { PromptLabTab } from './components/prompt/PromptLabTab';
 import { AssetTab } from './components/assets/AssetTab';
@@ -12,7 +14,7 @@ import { useTranslation } from './hooks/useTranslation';
 import './styles/globals.css';
 
 function App() {
-  const { activeTab, setSettings } = useProjectStore();
+  const { activeTab, setActiveTab, currentProject, setSettings } = useProjectStore();
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -67,13 +69,29 @@ function App() {
       <Sidebar />
       <main className="main-content">
         <header className="content-header">
-          <h1>{title}</h1>
+          <div className="content-header-row">
+            <h1>{title}</h1>
+            {currentProject && (
+              <button
+                type="button"
+                className="project-name-badge"
+                title={t.showcase.currentProject + ' ' + currentProject.name}
+                onClick={() => setActiveTab('showcase')}
+              >
+                {currentProject.name}
+              </button>
+            )}
+          </div>
           <p>{description}</p>
         </header>
         <div className="content-body animate-fadeIn" key={activeTab}>
-          {renderTab()}
+          {/* key=activeTab remounts (and resets) the boundary on tab change */}
+          <ErrorBoundary key={activeTab}>
+            {renderTab()}
+          </ErrorBoundary>
         </div>
       </main>
+      <ToastHost />
     </div>
   );
 }

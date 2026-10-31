@@ -103,13 +103,9 @@ export function SettingsTab() {
 
   return (
     <div className="settings-tab">
+      {/* No duplicate in-card title: the page header already shows
+          "Settings / Configure API keys and preferences" (audit UIV-006). */}
       <div className="settings-header flex items-center justify-between mb-lg">
-        <div>
-          <h3>Settings</h3>
-          <p className="text-sm text-secondary mt-sm">
-            Configure API endpoints and application preferences
-          </p>
-        </div>
         <div className="flex gap-sm">
           <button className="btn btn-secondary" onClick={handleReset}>
             <FiRefreshCw size={14} /> Reset to Defaults
@@ -123,7 +119,7 @@ export function SettingsTab() {
 
       <div className="settings-sections">
         <div className="settings-section card">
-          <h4>OpenAI Compatible API</h4>
+          <h2>OpenAI Compatible API</h2>
           <p className="text-sm text-secondary mb-md">
             Configure your AI API endpoint for storyboard and prompt generation
           </p>
@@ -371,7 +367,7 @@ export function SettingsTab() {
         </div>
 
         <div className="settings-section card">
-          <h4>{t.settings.swarmui}</h4>
+          <h2>{t.settings.swarmui}</h2>
           <p className="text-sm text-secondary mb-md">
             {t.settings.swarmuiDesc}
           </p>
@@ -678,7 +674,7 @@ export function SettingsTab() {
         </div>
 
         <div className="settings-section card">
-          <h4>Default Settings</h4>
+          <h2>Default Settings</h2>
           <p className="text-sm text-secondary mb-md">
             Configure default values for new projects
           </p>
@@ -773,7 +769,7 @@ export function SettingsTab() {
         .settings-section {
           padding: var(--space-lg);
         }
-        .settings-section h4 {
+        .settings-section h2 {
           font-size: 16px;
           font-weight: 600;
           margin-bottom: var(--space-xs);

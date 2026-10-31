@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { FiRefreshCw, FiCopy, FiCheck, FiZap, FiTag, FiShuffle, FiUpload } from 'react-icons/fi';
 import { useProjectStore } from '../../store/projectStore';
 import { useTranslation } from '../../hooks/useTranslation';
+import { toast } from '../../store/toastStore';
 import type { Panel } from '../../types';
 
 // response shapes of /api/prompt/enhance and /api/prompt/batch-enhance
@@ -57,15 +58,18 @@ export function PromptLabTab() {
 
   useEffect(() => {
     if (selectedPanel) {
+      // Panels written through the agent API may legitimately lack the
+      // `prompt` object — access it defensively or this tab white-screens
+      // the whole app (audit UIX-001).
       setInputText(selectedPanel.scene);
       if (promptMode === 'turbo') {
-        setOutputText(selectedPanel.prompt.turbo || '');
+        setOutputText(selectedPanel.prompt?.turbo || '');
       } else {
-        setOutputText(selectedPanel.prompt.tags?.join(', ') || '');
+        setOutputText(selectedPanel.prompt?.tags?.join(', ') || '');
       }
-      setNegativePrompt(selectedPanel.prompt.negativePrompt || '');
-      setSeed(selectedPanel.prompt.seed != null ? String(selectedPanel.prompt.seed) : '');
-      setRemoveBG(selectedPanel.prompt.removeBG || false);
+      setNegativePrompt(selectedPanel.prompt?.negativePrompt || '');
+      setSeed(selectedPanel.prompt?.seed != null ? String(selectedPanel.prompt.seed) : '');
+      setRemoveBG(selectedPanel.prompt?.removeBG || false);
     }
   }, [selectedPanelId, promptMode, selectedPanel]);
 
@@ -102,7 +106,7 @@ export function PromptLabTab() {
     });
     setImportModalOpen(false);
     setImportJson('');
-    alert(t.prompt.importSuccess?.replace('{n}', String(imported)) || `Imported ${imported} panel(s).`);
+    toast(t.prompt.importSuccess?.replace('{n}', String(imported)) || `Imported ${imported} panel(s).`);
   };
 
   const stopTimer = () => {
@@ -148,12 +152,12 @@ export function PromptLabTab() {
 
       if (!response.ok) {
         const detail = data?.detail || `HTTP ${response.status}`;
-        setErrorMessage(`后端错误 (${response.status}): ${detail}`);
+        setErrorMessage(t.prompt.errorBackend.replace('{status}', String(response.status)).replace('{detail}', detail));
         return;
       }
 
       if (data?.error) {
-        setErrorMessage(`LLM 调用失败: ${data.error}`);
+        setErrorMessage(t.prompt.errorLlm.replace('{detail}', data.error));
         return;
       }
 
@@ -167,11 +171,11 @@ export function PromptLabTab() {
           updatePanelPrompt(selectedPanelId, { tags });
         }
       } else {
-        setErrorMessage('后端返回了空结果,请检查后端日志。');
+        setErrorMessage(t.prompt.errorEmpty);
       }
     } catch (error) {
       console.error('Enhancement failed:', error);
-      setErrorMessage(`网络/客户端错误: ${toErrorMessage(error)}`);
+      setErrorMessage(t.prompt.errorNetwork.replace('{detail}', toErrorMessage(error)));
     } finally {
       stopTimer();
       setIsGenerating(false);
@@ -207,7 +211,7 @@ export function PromptLabTab() {
 
       if (!response.ok) {
         const detail = data?.detail || `HTTP ${response.status}`;
-        setErrorMessage(`后端错误 (${response.status}): ${detail}`);
+        setErrorMessage(t.prompt.errorBackend.replace('{status}', String(response.status)).replace('{detail}', detail));
         return;
       }
 
@@ -229,16 +233,16 @@ export function PromptLabTab() {
           }
         });
         if (failed > 0 && success === 0) {
-          setErrorMessage(`全部 ${failed} 个分镜生成失败,请查看后端日志。`);
+          setErrorMessage(t.prompt.batchAllFailed.replace('{n}', String(failed)));
         } else if (failed > 0) {
-          setErrorMessage(`部分失败: ${success} 个成功, ${failed} 个失败。`);
+          setErrorMessage(t.prompt.batchPartialFailed.replace('{ok}', String(success)).replace('{n}', String(failed)));
         }
       } else {
-        setErrorMessage('后端返回了空结果,请检查后端日志。');
+        setErrorMessage(t.prompt.errorEmpty);
       }
     } catch (error) {
       console.error('Batch enhancement failed:', error);
-      setErrorMessage(`网络/客户端错误: ${toErrorMessage(error)}`);
+      setErrorMessage(t.prompt.errorNetwork.replace('{detail}', toErrorMessage(error)));
     } finally {
       stopTimer();
       setIsGenerating(false);
@@ -284,7 +288,7 @@ export function PromptLabTab() {
             <FiRefreshCw size={16} /> {t.prompt.generateAll}
             {isGenerating && (
               <span style={{ marginLeft: 8, fontSize: 12, opacity: 0.8 }}>
-                生成中… {generatingSeconds}s
+                {t.prompt.generating} {generatingSeconds}s
               </span>
             )}
           </button>
@@ -339,7 +343,7 @@ export function PromptLabTab() {
               onClick={() => setErrorMessage('')}
               style={{ fontSize: 12, padding: '2px 8px' }}
             >
-              关闭
+              {t.prompt.close}
             </button>
           </div>
         )}
@@ -362,7 +366,7 @@ export function PromptLabTab() {
             {isGenerating ? <span className="loading-spinner" /> : t.prompt.generate}
             {isGenerating && (
               <span style={{ marginLeft: 8, fontSize: 12, opacity: 0.8 }}>
-                生成中… {generatingSeconds}s
+                {t.prompt.generating} {generatingSeconds}s
               </span>
             )}
           </button>
@@ -465,8 +469,8 @@ export function PromptLabTab() {
               </div>
                 <p className="text-sm text-secondary">
                   {promptMode === 'turbo'
-                  ? (panel.prompt.turbo || t.prompt.noPromptYet).substring(0, 100) + '...'
-                  : (panel.prompt.tags?.join(', ') || t.prompt.noTagsYet).substring(0, 100) + '...'
+                  ? (panel.prompt?.turbo || t.prompt.noPromptYet).substring(0, 100) + '...'
+                  : (panel.prompt?.tags?.join(', ') || t.prompt.noTagsYet).substring(0, 100) + '...'
                 }
               </p>
             </div>

@@ -3,11 +3,12 @@ import {
   FiMousePointer, FiType, FiMessageCircle,
   FiRotateCcw, FiRotateCw, FiDownload,
   FiCopy, FiTrash2, FiSave, FiBook, FiX, FiPlusSquare, FiTrash,
-  FiImage, FiZap, FiLayout, FiScissors,
+  FiImage, FiZap, FiLayout, FiScissors, FiLayers,
 } from 'react-icons/fi';
 import { useComposerStore, TEMPLATES } from '../../store/composerStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useTranslation } from '../../hooks/useTranslation';
+import { toast } from '../../store/toastStore';
 import { Canvas } from './Canvas';
 import { PropertiesPanel } from './PropertiesPanel';
 import { renderPageToImage } from './pageRenderer';
@@ -132,6 +133,21 @@ export function ComposerTab() {
   } = useComposerStore();
 
   useEffect(() => {
+    // Open-project signal (set by Showcase "Edit"): hydrate synchronously from
+    // the project Showcase already fetched, instead of racing a network
+    // round-trip against the "add a blank page" fallback (audit UIX-004).
+    const { composerProjectId: pendingId, currentProject } = useProjectStore.getState();
+    if (
+      pendingId &&
+      currentProject?.id === pendingId &&
+      currentProject.composerPages?.length
+    ) {
+      setComposerPages(currentProject.composerPages);
+      setCurrentProjectId(currentProject.id);
+      setCurrentProjectName(currentProject.name);
+      setComposerProjectId(null); // consume the signal
+      return;
+    }
     if (pages.length === 0) {
       addPage('manga-4');
     }
@@ -308,6 +324,7 @@ export function ComposerTab() {
 
   useEffect(() => {
     if (!composerProjectId) return;
+    // Fallback path: the signal survived without matching currentProject data.
     fetch(`/api/projects/load/${composerProjectId}`)
       .then(r => r.json())
       .then(data => {
@@ -317,6 +334,13 @@ export function ComposerTab() {
         if (data.project.composerPages?.length) {
           setComposerPages(data.project.composerPages);
         }
+        setComposerProjectId(null);
+      })
+      .catch(() => {
+        // Never fail silently — a blank "Unsaved" composer with no hint is
+        // exactly the failure mode the audit called out (UIX-004).
+        setSaveMsg(t.composer.loadPagesFailed || 'Failed to load saved pages');
+        setTimeout(() => setSaveMsg(''), 3000);
         setComposerProjectId(null);
       });
   }, [composerProjectId]);
@@ -328,6 +352,16 @@ export function ComposerTab() {
   };
 
   const currentPage = pages.find(p => p.id === currentPageId);
+
+  // Exporting a page with nothing on it looks like a silent no-op to the user
+  // (audit UIX-008) — gate the export menu on real content instead.
+  const hasExportableContent = pages.some(p =>
+    p.elements.some(el =>
+      el.type === 'image' || el.type === 'page-image'
+        ? Boolean(el.src)
+        : el.type === 'text' || el.type === 'bubble'
+    )
+  );
 
   const [showSaveTplModal, setShowSaveTplModal] = useState(false);
   const [tplName, setTplName] = useState('');
@@ -459,7 +493,7 @@ export function ComposerTab() {
         a.download = '';
         a.click();
       } else if (data.success) {
-        alert(`${type.toUpperCase()} exported successfully!`);
+        toast(t.composer.exportSuccess.replace('{format}', type.toUpperCase()));
       }
     } catch (err) {
       console.error('Export failed:', err);
@@ -472,6 +506,13 @@ export function ComposerTab() {
 
   return (
     <div className="composer-tab">
+      {/* ≤768px: the three-pane layout cannot fit a phone column — show
+          guidance instead of a 0-width canvas (audit UIX-003). */}
+      <div className="composer-mobile-note">
+        <FiLayers size={36} />
+        <strong>{t.composer.title}</strong>
+        <span>{t.composer.mobileHint}</span>
+      </div>
       <div className="composer-page-list">
         <div className="composer-page-list-header">
           <span>{t.composer.pages}</span>
@@ -594,6 +635,7 @@ export function ComposerTab() {
               className="composer-template-select"
               value={currentPage?.templateId || 'blank'}
               onChange={handleTemplateChange}
+              aria-label={t.composer.templates}
             >
               <optgroup label={t.composer.builtInTemplates || 'Built-in'}>
                 {TEMPLATES.map(tmpl => (
@@ -772,13 +814,25 @@ export function ComposerTab() {
               </button>
               {showExportMenu && (
                 <div className="composer-export-menu">
-                  <button onClick={() => { handleExport('png'); setShowExportMenu(false); }}>
+                  <button
+                    onClick={() => { handleExport('png'); setShowExportMenu(false); }}
+                    disabled={!hasExportableContent}
+                    title={hasExportableContent ? undefined : t.composer.nothingToExport}
+                  >
                     Download PNG (current page)
                   </button>
-                  <button onClick={() => { handleExport('pdf'); setShowExportMenu(false); }}>
+                  <button
+                    onClick={() => { handleExport('pdf'); setShowExportMenu(false); }}
+                    disabled={!hasExportableContent}
+                    title={hasExportableContent ? undefined : t.composer.nothingToExport}
+                  >
                     Export as PDF
                   </button>
-                  <button onClick={() => { handleExport('zip'); setShowExportMenu(false); }}>
+                  <button
+                    onClick={() => { handleExport('zip'); setShowExportMenu(false); }}
+                    disabled={!hasExportableContent}
+                    title={hasExportableContent ? undefined : t.composer.nothingToExport}
+                  >
                     Export as ZIP
                   </button>
                 </div>

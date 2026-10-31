@@ -648,10 +648,11 @@ function FrameElement({
   // Manga-panel frames (image-slot + image) get a visible black border that
   // follows the quadrilateral shape. Page-image (floating breakout) has no border.
   const isPanel = isSlot || el.type === 'image';
-  // Selected → blue selection outline; unselected panel → black; page-image → none
+  // Selected → black selection outline (same accent token as the rest of the
+  // app); unselected panel → near-black; page-image → none
   const borderW = el.frameBorderWidth ?? (isPanel ? 1.5 : 0);
   const strokeColor = isSelected
-    ? '#3B82F6'
+    ? '#000'
     : isPanel ? '#111' : 'transparent';
   const strokeWidth = isSelected ? 2 : borderW;
   const strokeDasharray = 'none';

@@ -98,7 +98,10 @@ export function ShowcaseTab() {
       } else {
         // load panels into the store too, or the Storyboard tab shows 0
         loadProjectWithImages(project.id);
-        setActiveTab('composer');
+        // A brand-new project (0 panels) has nothing to lay out yet — start
+        // the user at the first pipeline step instead of the composer
+        // (audit UIX-010).
+        setActiveTab(project.panels?.length ? 'composer' : 'storyboard');
       }
     } catch (error) {
       console.error('Failed to load project:', error);
@@ -237,7 +240,9 @@ export function ShowcaseTab() {
               <div className="project-info">
                 <h4>{project.name}</h4>
                 <p className="text-sm text-muted">
-                  {project.composerPages?.length || 0} pages • {new Date(project.updatedAt).toLocaleDateString()}
+                  {project.composerPages?.length || 0}{' '}
+                  {(project.composerPages?.length || 0) === 1 ? t.showcase.pageSingular : t.showcase.pagePlural}
+                  {' • '}{new Date(project.updatedAt).toLocaleDateString()}
                 </p>
               </div>
               <div className="project-card-actions">

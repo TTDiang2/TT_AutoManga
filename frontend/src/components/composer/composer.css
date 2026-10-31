@@ -133,21 +133,28 @@
 /* === Center: Canvas Workspace === */
 .composer-canvas-workspace {
   flex: 1;
+  /* Without min-width:0 the toolbar's intrinsic width forces this column to
+     overflow beneath the properties panel — the Export/Save buttons became
+     physically unclickable at 1440×900 (audit UIX-002). */
+  min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background: var(--bg-tertiary);
 }
 
+/* Toolbar wraps to a second row instead of overflowing when the canvas
+   column is narrow; right-side zoom/save/export group always stays visible. */
 .composer-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-xs);
   padding: var(--space-xs) var(--space-md);
   background: var(--bg-primary);
   border-bottom: 1px solid var(--border-default);
   flex-shrink: 0;
-  height: 44px;
+  min-height: 44px;
 }
 
 .composer-toolbar-group {
@@ -258,7 +265,7 @@
 }
 
 .composer-element.selected {
-  outline: 2px solid #3B82F6;
+  outline: 2px solid var(--accent-primary);
   outline-offset: 1px;
 }
 
@@ -361,24 +368,24 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1.5px solid #3B82F6;
+  border: 1.5px solid var(--accent-primary);
   background: white;
-  color: #3B82F6;
+  color: var(--accent-primary);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 5;
   padding: 0;
-  box-shadow: 0 1px 4px rgba(59, 130, 246, 0.25);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
   transition: transform var(--transition-default), box-shadow var(--transition-default), background var(--transition-default);
 }
 
 .composer-slot-add-btn:hover {
-  background: #3B82F6;
+  background: var(--accent-primary);
   color: white;
   transform: translate(-50%, -50%) scale(1.08);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
 /* 4 corner deformation handles — positioned at left%/top% (the corner coords),
@@ -387,7 +394,7 @@
   position: absolute;
   width: 12px;
   height: 12px;
-  background: #3B82F6;
+  background: var(--accent-primary);
   border: 2px solid white;
   border-radius: 50%;
   transform: translate(-50%, -50%);
@@ -396,7 +403,7 @@
 }
 
 .composer-corner-handle:hover {
-  background: #2563EB;
+  background: var(--accent-hover);
   transform: translate(-50%, -50%) scale(1.2);
 }
 
@@ -543,7 +550,7 @@
   position: absolute;
   width: 8px;
   height: 8px;
-  background: #3B82F6;
+  background: var(--accent-primary);
   border: 1.5px solid white;
   border-radius: 50%;
   z-index: 50;
@@ -1193,8 +1200,8 @@
   align-items: center;
   gap: 10px;
   padding: 8px 16px;
-  background: rgba(59, 130, 246, 0.08);
-  border-bottom: 1px solid rgba(59, 130, 246, 0.25);
+  background: rgba(0, 0, 0, 0.04);
+  border-bottom: 1px solid var(--border-default);
   font-size: 12px;
   color: var(--accent-primary);
   flex-shrink: 0;
@@ -1218,7 +1225,7 @@
 .composer-canvas-hint-cancel {
   margin-left: auto;
   background: transparent;
-  border: 1px solid rgba(59, 130, 246, 0.4);
+  border: 1px solid var(--border-hover);
   border-radius: var(--radius-sm);
   padding: 2px 6px;
   color: var(--accent-primary);
@@ -1230,13 +1237,57 @@
 }
 
 .composer-canvas-hint-cancel:hover {
-  background: rgba(59, 130, 246, 0.12);
+  background: rgba(0, 0, 0, 0.06);
 }
 
 /* When placing a text/bubble, give the canvas itself a stronger affordance:
    crosshair cursor + a subtle ring on hover is set inline, but we add
    a class hook for additional styling. */
 .composer-canvas.composer-canvas-place-mode {
-  outline: 1px dashed rgba(59, 130, 246, 0.35);
+  outline: 1px dashed rgba(0, 0, 0, 0.35);
   outline-offset: 4px;
+}
+
+/* Native range sliders in the properties panel: normalize the browser-default
+   blue accent to the app accent token (audit UIV-001). */
+.composer-prop-input[type="range"] {
+  accent-color: var(--accent-primary);
+  padding: 0;
+  border: none;
+  background: transparent;
+  height: 20px;
+}
+
+/* === Responsive: keep the toolbar usable at narrower desktops.
+   Labels go icon-only before the toolbar is allowed to wrap. === */
+@media (max-width: 1500px) {
+  .composer-save-template-label { display: none; }
+}
+@media (max-width: 1366px) {
+  .composer-add-frame-label,
+  .composer-add-image-label { display: none; }
+}
+
+/* === Mobile (≤768px): the three-pane composer cannot fit a phone column.
+   Show guidance instead of a 0-width canvas (audit UIX-003). === */
+.composer-mobile-note {
+  display: none;
+}
+@media (max-width: 768px) {
+  .composer-tab { display: block; }
+  .composer-page-list,
+  .composer-canvas-workspace,
+  .composer-properties { display: none; }
+  .composer-mobile-note {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    height: 100%;
+    padding: var(--space-xl);
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
 }

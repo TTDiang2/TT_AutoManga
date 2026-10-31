@@ -21,8 +21,8 @@ import { useProjectStore } from '../../store/projectStore';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Panel } from '../../types';
 
-function SortablePanel({ panel, index, onUpdate, onDelete }: { 
-  panel: Panel; 
+function SortablePanel({ panel, index, onUpdate, onDelete }: {
+  panel: Panel;
   index: number;
   onUpdate: (id: string, updates: Partial<Panel>) => void;
   onDelete: (id: string) => void;
@@ -30,7 +30,8 @@ function SortablePanel({ panel, index, onUpdate, onDelete }: {
   const [isEditing, setIsEditing] = useState(false);
   const [editScene, setEditScene] = useState(panel.scene);
   const [editDialogue, setEditDialogue] = useState(panel.dialogue);
-  
+  const { t } = useTranslation();
+
   const {
     attributes,
     listeners,
@@ -51,16 +52,29 @@ function SortablePanel({ panel, index, onUpdate, onDelete }: {
     setIsEditing(false);
   };
 
+  const handleDelete = () => {
+    // Same delete semantics as every other destructive action in the app
+    // (audit UIX-006: this card's trash button sits right next to the drag
+    // handle and used to delete permanently on a single click).
+    if (!confirm(t.storyboard.confirmDeletePanel)) return;
+    onDelete(panel.id);
+  };
+
   return (
     <div ref={setNodeRef} style={style} className="card panel-card">
       <div className="panel-header">
         <div className="panel-number">
-          <span {...attributes} {...listeners} className="drag-handle">
+          <span {...attributes} {...listeners} className="drag-handle" aria-label={t.storyboard.dragHandle}>
             <FiMove size={14} />
           </span>
           <span className="badge">Panel {index + 1}</span>
         </div>
-        <button className="btn btn-ghost" onClick={() => onDelete(panel.id)}>
+        <button
+          className="btn btn-ghost"
+          onClick={handleDelete}
+          aria-label={t.storyboard.deletePanel}
+          title={t.storyboard.deletePanel}
+        >
           <FiTrash2 size={16} />
         </button>
       </div>
@@ -122,6 +136,7 @@ export function StoryboardTab() {
   const [novelText, setNovelText] = useState('');
   const [detailLevel, setDetailLevel] = useState(settings.defaults.detailLevel);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -132,7 +147,8 @@ export function StoryboardTab() {
 
   const handleGenerate = async () => {
     if (!novelText.trim()) return;
-    
+
+    setErrorMessage('');
     setIsGenerating(true);
     try {
       const response = await fetch('/api/storyboard/generate', {
@@ -148,14 +164,19 @@ export function StoryboardTab() {
           thinking: settings.api.thinking,
         }),
       });
-      
+
       const data = await response.json();
       console.log('API Response:', data);
-      
+
       if (data.error) {
-        alert('Error: ' + data.error);
+        // Inline, actionable error instead of stacked native alerts (UIX-005).
+        // No HTTP status in the copy: the backend wraps upstream errors in a
+        // 200 response, so "(HTTP 200)" read as a contradiction (UIX-014).
+        setErrorMessage(
+          t.storyboard.errorBackend.replace('{detail}', String(data.error))
+        );
       }
-      
+
       if (data.panels && data.panels.length > 0) {
         const llmPanels = (data.panels ?? []) as Array<{ scene?: string; characters?: string[]; dialogue?: string }>;
         const newPanels = llmPanels.map((p, idx: number) => ({
@@ -167,12 +188,14 @@ export function StoryboardTab() {
           prompt: {},
         }));
         setPanels(newPanels);
-      } else {
-        alert('No panels returned. Check console for details.');
+      } else if (!data.error) {
+        setErrorMessage(t.storyboard.errorNoPanels);
       }
     } catch (error) {
       console.error('Generation failed:', error);
-      alert('Request failed: ' + error);
+      setErrorMessage(
+        t.storyboard.errorNetwork.replace('{detail}', error instanceof Error ? error.message : String(error))
+      );
     } finally {
       setIsGenerating(false);
     }
@@ -213,7 +236,23 @@ export function StoryboardTab() {
           placeholder={t.storyboard.inputPlaceholder}
           rows={8}
         />
-        <div className="flex items-center justify-between mt-md">
+        {errorMessage && (
+          <div
+            role="alert"
+            data-testid="storyboard-error"
+            className="storyboard-error"
+          >
+            <span className="storyboard-error-text">{errorMessage}</span>
+            <button
+              className="btn btn-ghost"
+              onClick={() => setErrorMessage('')}
+              aria-label={t.prompt.close}
+            >
+              <FiX size={14} />
+            </button>
+          </div>
+        )}
+        <div className="flex items-center justify-between mt-md storyboard-actions">
           <div className="precision-control">
             <div className="flex items-center gap-md">
               <span className="text-sm text-secondary">{t.storyboard.detailLevel}:</span>
@@ -224,6 +263,7 @@ export function StoryboardTab() {
                 max={5}
                 value={detailLevel}
                 onChange={(e) => setDetailLevel(Number(e.target.value))}
+                aria-label={t.storyboard.detailLevel}
               />
               <div className="precision-labels">
                 <span>{t.storyboard.abstract}</span>
@@ -234,8 +274,8 @@ export function StoryboardTab() {
               {detailLevel === 1 ? '~1-2' : detailLevel === 2 ? '~3-4' : detailLevel === 3 ? '~5-6' : detailLevel === 4 ? '~7-8' : '~10+'} panels
             </div>
           </div>
-          <button 
-            className="btn btn-primary" 
+          <button
+            className="btn btn-primary"
             onClick={handleGenerate}
             disabled={isGenerating || !novelText.trim()}
           >
@@ -246,7 +286,7 @@ export function StoryboardTab() {
 
       <div className="panels-section mt-lg">
         <div className="flex items-center justify-between mb-md">
-          <h3>Storyboard Panels ({panels.length})</h3>
+          <h2>Storyboard Panels ({panels.length})</h2>
           <button className="btn btn-secondary" onClick={handleAddPanel}>
             <FiPlus size={16} /> {t.storyboard.addPanel}
           </button>
@@ -255,7 +295,7 @@ export function StoryboardTab() {
         {panels.length === 0 ? (
           <div className="empty-state">
             <FiFileText size={48} />
-            <h3>{t.storyboard.noPanels}</h3>
+            <h2>{t.storyboard.noPanels}</h2>
             <p>{t.storyboard.noPanelsDesc}</p>
           </div>
         ) : (
@@ -285,6 +325,27 @@ export function StoryboardTab() {
         .novel-input {
           width: 100%;
           min-height: 200px;
+        }
+        .storyboard-error {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: var(--space-md);
+          margin-top: var(--space-md);
+          padding: 12px 16px;
+          border-radius: 8px;
+          background: rgba(244, 67, 54, 0.1);
+          border: 1px solid rgba(244, 67, 54, 0.4);
+          color: var(--error);
+          font-size: 13px;
+        }
+        .storyboard-error-text {
+          flex: 1;
+          word-break: break-word;
+        }
+        .storyboard-actions {
+          flex-wrap: wrap;
+          gap: var(--space-md);
         }
         .precision-control {
           display: flex;
@@ -346,6 +407,23 @@ export function StoryboardTab() {
           display: flex;
           flex-direction: column;
           gap: var(--space-md);
+        }
+        /* h2 keeps the document outline valid (h1→h2, axe heading-order);
+           font-size pinned so the semantic promotion doesn't change the look. */
+        .panels-section h2 {
+          font-size: 16px;
+          font-weight: 600;
+        }
+        @media (max-width: 768px) {
+          .precision-control {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: var(--space-sm);
+          }
+          .precision-control .slider,
+          .precision-labels {
+            width: 100%;
+          }
         }
       `}</style>
     </div>

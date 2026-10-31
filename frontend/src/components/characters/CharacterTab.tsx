@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { FiUser, FiPlus, FiEdit2, FiTrash2, FiImage, FiCopy, FiUpload } from 'react-icons/fi';
 import { useProjectStore } from '../../store/projectStore';
 import { useTranslation } from '../../hooks/useTranslation';
+import { toast } from '../../store/toastStore';
 
 // shape returned by GET /api/character-templates
 interface CharacterTemplateMeta {
@@ -178,7 +179,7 @@ export function CharacterTab() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(template),
     });
-    alert('Saved as template!');
+    toast(t.characters.savedAsTemplate || 'Saved as template!');
   };
 
   return (
