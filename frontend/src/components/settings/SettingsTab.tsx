@@ -115,6 +115,7 @@ export function SettingsTab() {
             {saveSuccess ? 'Saved!' : 'Save Settings'}
           </button>
         </div>
+        <ThemeToggle />
       </div>
 
       <div className="settings-sections">
@@ -862,6 +863,39 @@ export function SettingsTab() {
           transform: translateX(24px);
         }
       `}</style>
+    </div>
+  );
+}
+
+/**
+ * Light/Dark segmented toggle (audit UIV-005). Pure frontend preference —
+ * lives in the project store, applied as <html data-theme> in App.
+ */
+function ThemeToggle() {
+  const theme = useProjectStore((s) => s.theme);
+  const setTheme = useProjectStore((s) => s.setTheme);
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center gap-sm">
+      <span className="text-sm text-secondary">{t.settings.theme}</span>
+      <div className="mode-toggle">
+        <button
+          type="button"
+          className={`mode-btn ${theme === 'light' ? 'active' : ''}`}
+          onClick={() => setTheme('light')}
+          aria-pressed={theme === 'light'}
+        >
+          {t.settings.themeLight}
+        </button>
+        <button
+          type="button"
+          className={`mode-btn ${theme === 'dark' ? 'active' : ''}`}
+          onClick={() => setTheme('dark')}
+          aria-pressed={theme === 'dark'}
+        >
+          {t.settings.themeDark}
+        </button>
+      </div>
     </div>
   );
 }

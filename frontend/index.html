@@ -5,6 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AutoManga</title>
+    <script>
+      // Apply the persisted theme before first paint to avoid a light flash
+      // for dark-mode users (theme lives in the zustand persist storage).
+      try {
+        var stored = JSON.parse(localStorage.getItem('automanga-storage') || '{}');
+        if (stored && stored.state && stored.state.theme === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch (e) { /* fresh browser or blocked storage: stay light */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>

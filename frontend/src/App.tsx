@@ -15,7 +15,18 @@ import './styles/globals.css';
 
 function App() {
   const { activeTab, setActiveTab, currentProject, setSettings } = useProjectStore();
+  const theme = useProjectStore((s) => s.theme);
   const { t } = useTranslation();
+
+  // Theme is a pure-frontend preference (the backend settings round-trip
+  // doesn't know about it) — applied on <html> so tokens cascade everywhere.
+  useEffect(() => {
+    if (theme === 'dark') {
+      document.documentElement.dataset.theme = 'dark';
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+  }, [theme]);
 
   useEffect(() => {
     fetch('/api/settings/')

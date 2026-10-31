@@ -23,6 +23,7 @@ interface ProjectStore {
   composerProjectId: string | null;
   generatingPanels: string[];
   assetsView: AssetsViewState;
+  theme: 'light' | 'dark';
 
   setCurrentProject: (project: Project | null) => void;
   setComposerProjectId: (id: string | null) => void;
@@ -43,6 +44,7 @@ interface ProjectStore {
   extractCharactersFromPanels: () => Character[];
   setPromptMode: (mode: 'turbo' | 'tags') => void;
   setAssetsView: (patch: Partial<AssetsViewState>) => void;
+  setTheme: (theme: 'light' | 'dark') => void;
   startGenerating: (panelId: string) => void;
   stopGenerating: (panelId: string) => void;
   loadProjectWithImages: (projectId: string) => Promise<void>;
@@ -94,6 +96,12 @@ export const useProjectStore = create<ProjectStore>()(
       promptMode: 'turbo',
       composerProjectId: null,
       assetsView: { viewMode: 'generated', currentFolder: null, activeGroup: null, folderSortBy: 'order' },
+      // First visit follows the OS preference; the choice persists from then on.
+      theme:
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light',
 
       setCurrentProject: (project) => {
         const storedPanels: Panel[] = get().panels || [];
@@ -221,6 +229,8 @@ export const useProjectStore = create<ProjectStore>()(
 
       setAssetsView: (patch) => set((state) => ({ assetsView: { ...state.assetsView, ...patch } })),
 
+      setTheme: (theme) => set({ theme }),
+
       setComposerProjectId: (id) => set({ composerProjectId: id }),
     }),
     {
@@ -230,6 +240,7 @@ export const useProjectStore = create<ProjectStore>()(
         activeTab: state.activeTab,
         promptMode: state.promptMode,
         assetsView: state.assetsView,
+        theme: state.theme,
         characters: state.characters?.map((c) => {
           const { image: _image, ...charData } = c;
           return charData;

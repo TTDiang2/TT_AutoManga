@@ -71,6 +71,38 @@
   --sidebar-width: 64px;
 }
 
+/* === Dark theme (UIV-005) — overrides only the gray ramp, the accent
+   ladder, semantic surface alphas and shadows; every component reads
+   tokens, so this is the whole implementation. The comic canvas / page
+   thumbnails stay white on purpose (they depict paper). === */
+[data-theme='dark'] {
+  --gray-1: #1B1B1B;
+  --gray-2: #161616;
+  --gray-3: #242424;
+  --gray-4: #333333;
+  --gray-5: #454545;
+  --gray-6: #5A5A5A;
+  --gray-7: #9E9E9E; /* 6.3:1 on gray-1 */
+  --gray-8: #B8B8B8; /* 8.9:1 on gray-1 */
+  --gray-9: #ECECEC; /* 11.6:1 on gray-1 */
+  --gray-10: #FFFFFF;
+
+  --accent-hover: #D4D4D4;
+  --accent-disabled: #5A5A5A;
+
+  --success-surface: rgba(76, 175, 80, 0.16);
+  --warning-surface: rgba(255, 152, 0, 0.16);
+  --error-surface: rgba(244, 67, 54, 0.16);
+  --error-surface-strong: rgba(244, 67, 54, 0.28);
+  --error-border: rgba(244, 67, 54, 0.5);
+  --info-surface: rgba(33, 150, 243, 0.16);
+
+  --focus-ring: 0 0 0 3px rgba(255,255,255,0.12);
+
+  --shadow-subtle: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-elevated: 0 4px 12px rgba(0,0,0,0.6);
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -120,7 +152,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: var(--bg-primary);
   font-weight: 700;
   font-size: var(--font-size-lg);
 }
@@ -156,7 +188,7 @@ body {
 
 .nav-item.active {
   background: var(--accent-primary);
-  color: white;
+  color: var(--bg-primary);
 }
 
 .nav-item.active::before {
@@ -177,7 +209,7 @@ body {
   margin-left: var(--space-sm);
   padding: var(--space-xs) var(--space-sm);
   background: var(--accent-primary);
-  color: white;
+  color: var(--bg-primary);
   font-size: var(--font-size-sm);
   border-radius: var(--radius-sm);
   white-space: nowrap;
@@ -260,7 +292,7 @@ body {
 
 .btn-primary {
   background: var(--accent-primary);
-  color: white;
+  color: var(--bg-primary);
 }
 
 .btn-primary:hover {
@@ -637,7 +669,7 @@ body {
 
 .toast {
   background: var(--accent-primary);
-  color: #fff;
+  color: var(--bg-primary);
   padding: 10px 18px;
   border-radius: var(--radius-md);
   font-size: var(--font-size-md);
