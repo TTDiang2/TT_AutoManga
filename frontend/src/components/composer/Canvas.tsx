@@ -365,7 +365,7 @@ export function Canvas() {
   if (!currentPage) {
     return (
       <div className="composer-canvas-scroll">
-        <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 'var(--space-xxl)', fontSize: 13 }}>
+        <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 'var(--space-xxl)', fontSize: 'var(--font-size-md)' }}>
           Add a page to start composing.
         </div>
       </div>

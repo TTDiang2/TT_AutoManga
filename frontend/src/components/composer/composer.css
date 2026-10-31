@@ -19,7 +19,7 @@
 
 .composer-page-list-header {
   padding: var(--space-sm) var(--space-md);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -63,7 +63,7 @@
   right: 0;
   background: rgba(0,0,0,0.6);
   color: white;
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   padding: 2px 4px;
   text-align: center;
   white-space: nowrap;
@@ -94,7 +94,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 }
 
 .composer-page-thumb-inner {
@@ -119,7 +119,7 @@
   background: transparent;
   cursor: pointer;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   transition: all var(--transition-default);
   text-align: center;
 }
@@ -180,7 +180,7 @@
   cursor: pointer;
   color: var(--text-secondary);
   transition: all var(--transition-default);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .composer-tool-btn:hover {
@@ -202,7 +202,7 @@
   padding: 4px 8px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   background: var(--bg-primary);
   cursor: pointer;
   color: var(--text-primary);
@@ -213,7 +213,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
 }
 
@@ -227,7 +227,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
 
@@ -306,7 +306,7 @@
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   gap: 6px;
   flex-direction: column;
   cursor: pointer;
@@ -341,7 +341,7 @@
 }
 
 .composer-slot-label {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--text-muted);
   padding: 4px 8px;
   text-align: center;
@@ -578,7 +578,7 @@
 
 .composer-properties-header {
   padding: var(--space-sm) var(--space-md);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -602,7 +602,7 @@
 }
 
 .composer-prop-label {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -620,7 +620,7 @@
   padding: 5px 8px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   background: var(--bg-primary);
   color: var(--text-primary);
   font-family: inherit;
@@ -658,7 +658,7 @@
   border-radius: var(--radius-sm);
   background: var(--bg-primary);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   text-align: center;
   transition: all var(--transition-default);
   color: var(--text-secondary);
@@ -683,7 +683,7 @@
   background: #FEF2F2;
   color: #EF4444;
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   text-align: center;
   transition: all var(--transition-default);
   display: flex;
@@ -700,7 +700,7 @@
   padding: var(--space-lg);
   text-align: center;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   line-height: 1.6;
 }
 
@@ -739,7 +739,7 @@
 }
 
 .composer-image-picker-header h3 {
-  font-size: 15px;
+  font-size: var(--font-size-lg);
   font-weight: 600;
 }
 
@@ -756,7 +756,7 @@
   border-bottom: 2px solid transparent;
   background: transparent;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
   transition: all var(--transition-default);
   margin-bottom: -1px;
@@ -786,7 +786,7 @@
   border-radius: var(--radius-sm);
   background: var(--bg-secondary);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   cursor: pointer;
   outline: none;
 }
@@ -836,11 +836,11 @@
 }
 
 .composer-image-picker-empty p {
-  font-size: 13px;
+  font-size: var(--font-size-md);
 }
 
 .composer-image-picker-empty span {
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--text-muted);
 }
 
@@ -857,7 +857,7 @@
   align-items: center;
   gap: var(--space-sm);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
   padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--border-default);
@@ -892,7 +892,7 @@
   border-radius: 14px;
   background: var(--bg-primary);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
   transition: all var(--transition-default);
   white-space: nowrap;
@@ -939,7 +939,7 @@
   background: none;
   text-align: left;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--text-primary);
   transition: background var(--transition-default);
 }
@@ -967,7 +967,7 @@
   color: white;
   border: none;
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   cursor: pointer;
   transition: background var(--transition-default);
 }
@@ -981,7 +981,7 @@
 .composer-add-frame-label,
 .composer-add-image-label,
 .composer-save-template-label {
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -999,7 +999,7 @@
   border-radius: var(--radius-sm);
   background: var(--accent-primary);
   color: white;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   cursor: pointer;
   transition: background var(--transition-default);
@@ -1023,7 +1023,7 @@
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
   cursor: pointer;
   transition: all var(--transition-default);
@@ -1049,7 +1049,7 @@
 }
 
 .composer-corner-key {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1066,7 +1066,7 @@
 .composer-manage-templates-btn {
   width: 32px;
   padding: 0;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   font-weight: 700;
   line-height: 1;
   color: var(--text-secondary);
@@ -1100,7 +1100,7 @@
 }
 
 .composer-template-menu-header {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -1108,7 +1108,7 @@
 }
 
 .composer-template-menu-empty {
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--text-muted);
   padding: 12px 8px;
   text-align: center;
@@ -1129,7 +1129,7 @@
 }
 
 .composer-template-menu-name {
-  font-size: 13px;
+  font-size: var(--font-size-md);
   color: var(--text-primary);
   flex: 1;
   overflow: hidden;
@@ -1178,7 +1178,7 @@
 .composer-tool-btn.composer-tool-labeled .composer-tool-label {
   display: none;
   margin-left: 6px;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -1202,7 +1202,7 @@
   padding: 8px 16px;
   background: rgba(0, 0, 0, 0.04);
   border-bottom: 1px solid var(--border-default);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--accent-primary);
   flex-shrink: 0;
   font-weight: 500;
@@ -1288,6 +1288,6 @@
     padding: var(--space-xl);
     text-align: center;
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: var(--font-size-base);
   }
 }

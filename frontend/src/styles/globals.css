@@ -19,6 +19,16 @@
   
   --shadow-subtle: 0 1px 3px rgba(0,0,0,0.04);
   --shadow-elevated: 0 4px 12px rgba(0,0,0,0.08);
+
+  /* Type scale — the only font sizes the UI may use (UIV-002/004).
+     7 steps replace the 10 hardcoded sizes that existed before. */
+  --font-size-xs: 11px;    /* meta labels, badges, hints (was 9/10/11px) */
+  --font-size-sm: 12px;    /* captions, secondary UI */
+  --font-size-md: 13px;    /* dense UI, mono output */
+  --font-size-base: 14px;  /* body, buttons, inputs */
+  --font-size-lg: 16px;    /* section titles, emphasized text */
+  --font-size-xl: 18px;    /* panel headings */
+  --font-size-2xl: 24px;   /* page title */
   
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -52,7 +62,7 @@ html, body, #root {
 
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 14px;
+  font-size: var(--font-size-base);
   line-height: 1.5;
   color: var(--text-primary);
   background: var(--bg-primary);
@@ -89,7 +99,7 @@ body {
   justify-content: center;
   color: white;
   font-weight: 700;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
 }
 
 .sidebar-nav {
@@ -145,7 +155,7 @@ body {
   padding: var(--space-xs) var(--space-sm);
   background: var(--accent-primary);
   color: white;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   border-radius: var(--radius-sm);
   white-space: nowrap;
   opacity: 0;
@@ -174,7 +184,7 @@ body {
 }
 
 .content-header h1 {
-  font-size: 24px;
+  font-size: var(--font-size-xl);
   font-weight: 600;
   line-height: 1.2;
   color: var(--text-primary);
@@ -191,7 +201,7 @@ body {
 }
 
 .content-header p {
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--text-secondary);
   margin-top: var(--space-xs);
 }
@@ -210,7 +220,7 @@ body {
   height: 36px;
   padding: 0 var(--space-md);
   border-radius: var(--radius-sm);
-  font-size: 14px;
+  font-size: var(--font-size-base);
   font-weight: 500;
   cursor: pointer;
   transition: all var(--transition-default);
@@ -264,7 +274,7 @@ body {
   padding: 0 var(--space-md);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
-  font-size: 14px;
+  font-size: var(--font-size-base);
   font-family: inherit;
   background: var(--bg-primary);
   color: var(--text-primary);
@@ -335,7 +345,7 @@ body {
   align-items: center;
   height: 24px;
   padding: 0 var(--space-sm);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   border-radius: var(--radius-sm);
   background: var(--bg-tertiary);
@@ -423,14 +433,14 @@ body {
 
 .empty-state h2,
 .empty-state h3 {
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   font-weight: 500;
   color: var(--text-secondary);
   margin-bottom: var(--space-sm);
 }
 
 .empty-state p {
-  font-size: 14px;
+  font-size: var(--font-size-base);
 }
 
 .grid {
@@ -474,10 +484,10 @@ body {
 .mb-md { margin-bottom: var(--space-md); }
 .mb-lg { margin-bottom: var(--space-lg); }
 
-.text-sm { font-size: 12px; }
-.text-md { font-size: 14px; }
-.text-lg { font-size: 16px; }
-.text-xl { font-size: 18px; }
+.text-sm { font-size: var(--font-size-sm); }
+.text-md { font-size: var(--font-size-base); }
+.text-lg { font-size: var(--font-size-lg); }
+.text-xl { font-size: var(--font-size-xl); }
 
 .font-medium { font-weight: 500; }
 .font-semibold { font-weight: 600; }
@@ -546,15 +556,15 @@ body {
   background: var(--bg-primary);
 }
 .error-boundary-fallback h3 {
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   font-weight: 600;
 }
 .error-boundary-fallback p {
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--text-secondary);
 }
 .error-boundary-detail {
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--error);
   background: var(--bg-tertiary);
   border-radius: var(--radius-sm);
@@ -570,7 +580,7 @@ body {
   align-items: center;
   height: 24px;
   padding: 0 var(--space-sm);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
@@ -607,7 +617,7 @@ body {
   color: #fff;
   padding: 10px 18px;
   border-radius: var(--radius-md);
-  font-size: 13px;
+  font-size: var(--font-size-md);
   font-weight: 500;
   box-shadow: var(--shadow-elevated);
   max-width: 60vw;
@@ -635,7 +645,7 @@ body {
     padding: var(--space-md);
   }
   .content-header h1 {
-    font-size: 20px;
+    font-size: var(--font-size-xl);
     flex-wrap: wrap;
   }
 }

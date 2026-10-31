@@ -287,7 +287,7 @@ export function PromptLabTab() {
           >
             <FiRefreshCw size={16} /> {t.prompt.generateAll}
             {isGenerating && (
-              <span style={{ marginLeft: 8, fontSize: 12, opacity: 0.8 }}>
+              <span style={{ marginLeft: 8, fontSize: 'var(--font-size-sm)', opacity: 0.8 }}>
                 {t.prompt.generating} {generatingSeconds}s
               </span>
             )}
@@ -330,7 +330,7 @@ export function PromptLabTab() {
               background: 'rgba(244, 67, 54, 0.1)',
               border: '1px solid rgba(244, 67, 54, 0.4)',
               color: 'var(--accent-danger, #f44336)',
-              fontSize: 13,
+              fontSize: 'var(--font-size-md)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'flex-start',
@@ -341,7 +341,7 @@ export function PromptLabTab() {
             <button
               className="btn btn-ghost"
               onClick={() => setErrorMessage('')}
-              style={{ fontSize: 12, padding: '2px 8px' }}
+              style={{ fontSize: 'var(--font-size-sm)', padding: '2px 8px' }}
             >
               {t.prompt.close}
             </button>
@@ -365,7 +365,7 @@ export function PromptLabTab() {
           >
             {isGenerating ? <span className="loading-spinner" /> : t.prompt.generate}
             {isGenerating && (
-              <span style={{ marginLeft: 8, fontSize: 12, opacity: 0.8 }}>
+              <span style={{ marginLeft: 8, fontSize: 'var(--font-size-sm)', opacity: 0.8 }}>
                 {t.prompt.generating} {generatingSeconds}s
               </span>
             )}
@@ -502,7 +502,7 @@ export function PromptLabTab() {
           background: transparent;
           border-radius: var(--radius-sm);
           cursor: pointer;
-          font-size: 14px;
+          font-size: var(--font-size-base);
           color: var(--text-secondary);
           transition: all var(--transition-default);
         }
@@ -568,7 +568,7 @@ export function PromptLabTab() {
           display: flex;
           align-items: center;
           gap: var(--space-sm);
-          font-size: 14px;
+          font-size: var(--font-size-base);
           font-weight: 500;
           cursor: pointer;
         }
@@ -580,13 +580,13 @@ export function PromptLabTab() {
         .prompt-input-section h3,
         .prompt-output-section h3,
         .prompt-negative-section h3 {
-          font-size: 14px;
+          font-size: var(--font-size-base);
           font-weight: 600;
           margin-bottom: var(--space-sm);
         }
         .output-textarea {
           font-family: 'JetBrains Mono', monospace;
-          font-size: 13px;
+          font-size: var(--font-size-md);
         }
         .prompts-grid {
           display: grid;

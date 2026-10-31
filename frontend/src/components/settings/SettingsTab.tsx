@@ -770,7 +770,7 @@ export function SettingsTab() {
           padding: var(--space-lg);
         }
         .settings-section h2 {
-          font-size: 16px;
+          font-size: var(--font-size-lg);
           font-weight: 600;
           margin-bottom: var(--space-xs);
         }
@@ -779,7 +779,7 @@ export function SettingsTab() {
         }
         .form-group label {
           display: block;
-          font-size: 13px;
+          font-size: var(--font-size-md);
           font-weight: 500;
           color: var(--text-secondary);
           margin-bottom: var(--space-xs);
@@ -815,7 +815,7 @@ export function SettingsTab() {
         .range-labels {
           display: flex;
           justify-content: space-between;
-          font-size: 11px;
+          font-size: var(--font-size-xs);
           color: var(--text-muted);
           margin-top: var(--space-xs);
         }

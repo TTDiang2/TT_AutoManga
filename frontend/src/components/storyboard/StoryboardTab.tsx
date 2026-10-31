@@ -337,7 +337,7 @@ export function StoryboardTab() {
           background: rgba(244, 67, 54, 0.1);
           border: 1px solid rgba(244, 67, 54, 0.4);
           color: var(--error);
-          font-size: 13px;
+          font-size: var(--font-size-md);
         }
         .storyboard-error-text {
           flex: 1;
@@ -359,7 +359,7 @@ export function StoryboardTab() {
           display: flex;
           justify-content: space-between;
           width: 200px;
-          font-size: 11px;
+          font-size: var(--font-size-xs);
           color: var(--text-muted);
         }
         .panel-card {
@@ -411,7 +411,7 @@ export function StoryboardTab() {
         /* h2 keeps the document outline valid (h1→h2, axe heading-order);
            font-size pinned so the semantic promotion doesn't change the look. */
         .panels-section h2 {
-          font-size: 16px;
+          font-size: var(--font-size-lg);
           font-weight: 600;
         }
         @media (max-width: 768px) {

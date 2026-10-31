@@ -348,7 +348,7 @@ export function ShowcaseTab() {
           padding: var(--space-md);
         }
         .project-info h4 {
-          font-size: 14px;
+          font-size: var(--font-size-base);
           font-weight: 500;
           margin-bottom: var(--space-xs);
         }

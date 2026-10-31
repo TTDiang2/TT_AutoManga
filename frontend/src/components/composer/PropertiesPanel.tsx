@@ -89,7 +89,7 @@ export function PropertiesPanel() {
           {selectedElement.type === 'image-slot' && (
             <div className="composer-prop-group">
               <span className="composer-prop-label">{(selectedElement as ImageSlotElement).label}</span>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-muted)' }}>
                 Drag the central + to add an image. Drag corner handles to deform.
               </p>
             </div>
@@ -152,7 +152,7 @@ function PageLevelControls({
           <button
             className="composer-prop-mini-btn"
             onClick={() => handleBorderChange(1.5)}
-            style={{ fontSize: 11 }}
+            style={{ fontSize: 'var(--font-size-xs)' }}
           >
             Default
           </button>
@@ -169,7 +169,7 @@ function PageLevelControls({
             style={{ width: '70%' }}
             aria-label="Frame Border"
           />
-          <span style={{ fontSize: 11, color: 'var(--text-muted)', width: '30%', textAlign: 'right' }}>
+          <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)', width: '30%', textAlign: 'right' }}>
             {hasFrames ? `${borderWidth}px` : '—'}
           </span>
         </div>
@@ -180,7 +180,7 @@ function PageLevelControls({
         <div className="composer-prop-label-row">
           <span className="composer-prop-label">Snap to Edge</span>
         </div>
-        <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
+        <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-muted)', marginBottom: 8 }}>
           Snap frames near the page boundary so their edges become parallel to
           the page edge with a uniform 2% margin.
         </p>
@@ -198,7 +198,7 @@ function PageLevelControls({
         <div className="composer-prop-label-row">
           <span className="composer-prop-label">Auto Gap</span>
         </div>
-        <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
+        <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-muted)', marginBottom: 8 }}>
           Insert a uniform gap between touching frames. Frames stay in place; touching
           edges shrink by the gap.
         </p>
@@ -214,13 +214,13 @@ function PageLevelControls({
             style={{ width: '70%' }}
             aria-label="Auto Gap"
           />
-          <span style={{ fontSize: 11, color: 'var(--text-muted)', width: '15%', textAlign: 'right' }}>
+          <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)', width: '15%', textAlign: 'right' }}>
             {gapPercent}%
           </span>
           <button
             className="composer-prop-apply-btn"
             onClick={() => autoGap(gapPercent)}
-            style={{ width: '15%', padding: 0, fontSize: 11 }}
+            style={{ width: '15%', padding: 0, fontSize: 'var(--font-size-xs)' }}
           >
             Apply
           </button>
@@ -377,7 +377,7 @@ function ImageProps({
       <div className="composer-prop-row" style={{ marginBottom: 8 }}>
         <button
           className="composer-prop-btn"
-          style={{ gap: 4, fontSize: 12, padding: '4px 12px', width: '100%' }}
+          style={{ gap: 4, fontSize: 'var(--font-size-sm)', padding: '4px 12px', width: '100%' }}
           onClick={() => openImagePicker({ kind: pickerKind, id: element.id })}
         >
           <FiRefreshCw size={12} /> Replace Image
@@ -482,7 +482,7 @@ function ImageProps({
         />
       </div>
 
-      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 6 }}>
+      <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-muted)', marginTop: 6 }}>
         Drag the image body inside the frame to reposition. Reshape the frame with its corner handles.
         Use the scale slider to zoom the image within the frame.
       </p>

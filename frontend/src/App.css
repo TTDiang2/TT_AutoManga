@@ -1,5 +1,5 @@
 .counter {
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   padding: 5px 10px;
   border-radius: 5px;
   color: var(--accent);
@@ -117,7 +117,7 @@
 
   a {
     color: var(--text-h);
-    font-size: 16px;
+    font-size: var(--font-size-lg);
     border-radius: 6px;
     background: var(--social-bg);
     display: flex;

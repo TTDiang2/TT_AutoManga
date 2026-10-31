@@ -693,12 +693,12 @@ export function ComposerTab() {
                     <button
                       key={p.word}
                       className="composer-prop-btn"
-                      style={{ display: 'flex', flexDirection: 'column', fontSize: 15, fontWeight: 700, padding: '6px 4px' }}
+                      style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--font-size-lg)', fontWeight: 700, padding: '6px 4px' }}
                       title={p.meaning}
                       onClick={() => addSfx(p.word)}
                     >
                       <span>{p.word}</span>
-                      <span style={{ fontSize: 9, fontWeight: 400, opacity: 0.7 }}>{p.meaning}</span>
+                      <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 400, opacity: 0.7 }}>{p.meaning}</span>
                     </button>
                   ))}
                 </div>
@@ -768,15 +768,15 @@ export function ComposerTab() {
           </div>
 
           {saveMsg ? (
-            <span style={{ fontSize: 12, color: 'var(--accent-primary)', marginRight: 8 }}>
+            <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--accent-primary)', marginRight: 8 }}>
               {saveMsg}
             </span>
           ) : currentProjectName ? (
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', marginRight: 8 }}>
+            <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-muted)', marginRight: 8 }}>
               {currentProjectName}
             </span>
           ) : (
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', marginRight: 8 }}>
+            <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-muted)', marginRight: 8 }}>
               {t.composer.unsaved || 'Unsaved'}
             </span>
           )}
@@ -874,7 +874,7 @@ export function ComposerTab() {
               </button>
             </div>
             <div style={{ padding: 'var(--space-md)' }}>
-              <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
+              <label style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
                 Project Name
               </label>
               <input
@@ -913,10 +913,10 @@ export function ComposerTab() {
               </button>
             </div>
             <div style={{ padding: 'var(--space-md)' }}>
-              <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 8 }}>
+              <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)', marginBottom: 8 }}>
                 {t.composer.saveTemplateHint || 'Saves the current page\'s layout (no images).'}
               </p>
-              <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
+              <label style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
                 {t.composer.templateName || 'Template name'}
               </label>
               <input

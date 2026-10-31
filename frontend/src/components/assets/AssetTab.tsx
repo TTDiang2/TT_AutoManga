@@ -655,7 +655,7 @@ export function AssetTab() {
           display: flex;
           align-items: center;
           gap: var(--space-sm);
-          font-size: 13px;
+          font-size: var(--font-size-md);
           color: var(--text-secondary);
         }
         .status-dot {
@@ -690,7 +690,7 @@ export function AssetTab() {
           display: flex;
           align-items: center;
           gap: 4px;
-          font-size: 11px;
+          font-size: var(--font-size-xs);
           padding: 2px 8px;
           border-radius: var(--radius-sm);
           background: var(--bg-tertiary);
@@ -737,7 +737,7 @@ export function AssetTab() {
           display: flex;
           align-items: center;
           gap: var(--space-xs);
-          font-size: 12px;
+          font-size: var(--font-size-sm);
           color: var(--error);
           margin-bottom: var(--space-sm);
         }
@@ -747,7 +747,7 @@ export function AssetTab() {
         }
         .slot-actions .btn {
           flex: 1;
-          font-size: 13px;
+          font-size: var(--font-size-md);
         }
         /* Archive grid: same uniform-height / varying-width approach. */
         .archive-grid {
@@ -783,7 +783,7 @@ export function AssetTab() {
           margin-top: 8px;
         }
         .archive-item-name {
-          font-size: 12px;
+          font-size: var(--font-size-sm);
           color: var(--text-secondary);
           display: block;
           overflow: hidden;
@@ -793,7 +793,7 @@ export function AssetTab() {
         .archive-item-delete {
           margin-top: 4px;
           padding: 4px 8px;
-          font-size: 11px;
+          font-size: var(--font-size-xs);
           color: #ef4444;
           width: 100%;
         }
@@ -803,7 +803,7 @@ export function AssetTab() {
         }
         .archive-item-move-btn {
           padding: 4px 8px;
-          font-size: 11px;
+          font-size: var(--font-size-xs);
           width: 100%;
           display: flex;
           align-items: center;
@@ -834,11 +834,11 @@ export function AssetTab() {
           text-align: left;
           cursor: pointer;
           border-radius: 4px;
-          font-size: 12px;
+          font-size: var(--font-size-sm);
         }
         .archive-move-empty {
           padding: 6px 8px;
-          font-size: 11px;
+          font-size: var(--font-size-xs);
           color: var(--text-muted);
         }
         .spinner-dot {
@@ -868,7 +868,7 @@ export function AssetTab() {
           background: transparent;
           border-radius: var(--radius-sm);
           cursor: pointer;
-          font-size: 14px;
+          font-size: var(--font-size-base);
           color: var(--text-secondary);
           transition: all var(--transition-default);
         }
@@ -902,7 +902,7 @@ export function AssetTab() {
           background: rgba(255, 255, 255, 0.1);
           border: none;
           color: white;
-          font-size: 24px;
+          font-size: var(--font-size-xl);
           cursor: pointer;
           padding: 8px 12px;
           border-radius: 6px;
