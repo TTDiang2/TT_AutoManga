@@ -1541,6 +1541,76 @@ async def tagger_tag_image(req: TaggerRequest):
     return result
 
 
+# Consistency drift QC (M1-T5) — pure read analysis over imaged panels
+
+_COLOR_HINTS = ("hair", "eye", "eyes")   # missing hair/eye tags rank first
+
+
+def _jaccard(a: set, b: set) -> float:
+    union = a | b
+    return (len(a & b) / len(union)) if union else 1.0
+
+
+@router.post("/projects/{project_id}/qc/consistency")
+async def qc_consistency(project_id: str):
+    """Consistency drift QC (M1-T5): tag every imaged panel that names a
+    character holding cached ``reference_tags`` (from extract-appearance's
+    wd14 path), score Jaccard(reference, panel tags) and list missing
+    reference tags (hair/eye first). PURE READ — never modifies the project
+    or assets; run it after a generation batch and regenerate flagged
+    panels. Panels/characters without reference tags are skipped, not
+    guessed."""
+    from ..tagger import (ModelError, TaggerUnavailable, available,
+                          _install_hint, tag_image)
+    if not available():
+        raise HTTPException(status_code=503, detail=_install_hint())
+    project = _load_or_404(project_id)
+
+    from .characters import _load_characters
+    ref_by_name = {}
+    for c in _load_characters():
+        name = (c.get("name") or "").strip().lower()
+        if name and c.get("reference_tags"):
+            ref_by_name[name] = list(c["reference_tags"])
+
+    reports: List[Dict[str, Any]] = []
+    checked = 0
+    for panel in project.get("panels", []):
+        if not panel.get("image") or not panel.get("characters"):
+            continue
+        names = [n for n in panel["characters"]
+                 if (n or "").strip().lower() in ref_by_name]
+        if not names:
+            continue
+        src = _ref_to_dataurl(panel["image"])
+        if not src:
+            continue
+        try:
+            raw = base64.b64decode(src.split(",", 1)[1])
+            tags_result = await asyncio.get_event_loop().run_in_executor(
+                None, lambda: tag_image(raw))
+        except TaggerUnavailable as e:
+            raise HTTPException(status_code=503, detail=str(e))
+        except (ModelError, ValueError, OSError):
+            continue   # unreadable art: skip the panel, keep the report going
+        checked += 1
+        panel_tags = {t["tag"] for t in tags_result.get("general") or []}
+        for name in names:
+            ref = set(ref_by_name[name.strip().lower()])
+            missing = sorted(ref - panel_tags,
+                             key=lambda t: (0 if any(h in t for h in
+                                                     _COLOR_HINTS) else 1, t))
+            reports.append({
+                "panel_id": panel["id"],
+                "character": name,
+                "score": round(_jaccard(ref, panel_tags), 3),
+                "missing": missing,
+                "panel_image": panel["image"],
+            })
+    return {"reports": reports, "panels_checked": checked,
+            "model": "wd-convnext-v3"}
+
+
 class AgentExportRequest(BaseModel):
     project_id: str
     format: str = "both"       # pdf | zip | both

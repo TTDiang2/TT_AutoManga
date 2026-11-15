@@ -411,6 +411,14 @@ async def extract_appearance(character_id: str, image: str,
                              "apply": apply})
 
 
+async def qc_consistency(project_id: str) -> Dict[str, Any]:
+    """Consistency drift QC (M1-T5): tag imaged panels naming characters
+    that hold reference_tags, score Jaccard vs the reference and list
+    missing tags (hair/eye first). Pure read — regenerate flagged panels."""
+    return await _call("POST",
+                       f"/api/agent/projects/{project_id}/qc/consistency")
+
+
 async def upscale_image(asset_url: str, model: str = "realesrgan-anime-6b",
                         tile: int = 512) -> Dict[str, Any]:
     """Upscale an asset x4 with a local ONNX model (downloaded on first use,

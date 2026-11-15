@@ -28,7 +28,7 @@ Human ──UI────> /api/*      ──┴──> project.json (panels + 
 Start the server: `python -m backend.main 5180` (probe: `GET /api/health`).
 CLI alternative: `python -m backend.agent_cli <cmd>` (set `AUTOMANGA_URL` to
 override the base URL).
-MCP alternative: `python -m backend.mcp_server` exposes the same API as 34
+MCP alternative: `python -m backend.mcp_server` exposes the same API as 35
 typed MCP tools (any MCP client; `render_page_preview` returns image
 content). A portable workflow skill lives at `skills/manga-maker/SKILL.md`
 (agentskills.io format).
@@ -318,7 +318,11 @@ written (a hand-written appearance is never silently overwritten); with
 consistency QC) is stored on the character. The `llm` provider needs a
 vision-capable endpoint — probe it with `POST /api/settings/test-llm
 {"mode": "vision"}`; a failed probe is an honest "no", and wd14 covers the
-same need offline.
+same need offline. **Consistency QC**: `POST
+/api/agent/projects/{id}/qc/consistency` tags every imaged panel naming a
+character with cached `reference_tags` and scores Jaccard(reference,
+panel) with the missing hair/eye tags listed first — pure read, run it
+after a generation batch and regenerate the flagged panels.
 
 ## 6. Image generation notes
 

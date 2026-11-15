@@ -764,3 +764,42 @@ body {
   color: var(--text-muted, #888);
   padding: 4px;
 }
+
+
+/* ---------- M1-T5 consistency QC panel ---------- */
+.consistency-qc {
+  margin-bottom: var(--space-md, 16px);
+  padding: 10px 14px;
+  border: 1px solid var(--border-default, #ddd);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-secondary, #fafafa);
+}
+.qc-report {
+  border-top: 1px solid var(--border-default, #ddd);
+  padding-top: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.qc-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.qc-panel {
+  font-family: monospace;
+  color: var(--text-secondary, #555);
+  min-width: 64px;
+}
+.qc-char {
+  font-weight: 600;
+}
+.qc-score {
+  font-weight: 700;
+  min-width: 64px;
+}
+.qc-missing {
+  color: var(--text-muted, #888);
+}

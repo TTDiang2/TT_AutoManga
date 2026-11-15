@@ -21,6 +21,12 @@ export function CharacterTab() {
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({ name: '', description: '', appearance: '' });
   const [generatingFor, setGeneratingFor] = useState<string | null>(null);
+  // M1-T4 extraction loop state: draft-confirm — the draft lands in the
+  // edit form's appearance textarea for human review; saving is the
+  // normal Save path, never a silent overwrite
+  const [extracting, setExtracting] = useState(false);
+  const [extractProvider, setExtractProvider] = useState<'auto' | 'wd14' | 'llm'>('auto');
+  const [extractInfo, setExtractInfo] = useState('');
   const [showTemplates, setShowTemplates] = useState(false);
   const [templates, setTemplates] = useState<CharacterTemplateMeta[]>([]);
   const [backendLoaded, setBackendLoaded] = useState(false);
@@ -127,12 +133,15 @@ export function CharacterTab() {
       });
 
       const data = await response.json();
-      
+
       if (data.success && data.image) {
         updateCharacter(charId, { image: data.image, updatedAt: new Date().toISOString() });
+      } else {
+        toast(data.error || data.detail || 'Generation failed — is SwarmUI running?');
       }
     } catch (err) {
       console.error('Failed to generate character image:', err);
+      toast(t.characters.generateFailed || 'Generation failed — is SwarmUI running?');
     } finally {
       setGeneratingFor(null);
     }
@@ -163,6 +172,41 @@ export function CharacterTab() {
       updateCharacter(selectedCharId, { image: result, updatedAt: new Date().toISOString() });
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleExtractAppearance = async () => {
+    // requires an uploaded reference image; extraction itself NEVER writes
+    // (apply:false) — the reviewed draft is saved via the normal Save path
+    if (!selectedCharId) return;
+    const char = characters.find(c => c.id === selectedCharId);
+    if (!char?.image) {
+      toast(t.characters.extractNeedImage || 'Upload a reference image first');
+      return;
+    }
+    setExtracting(true);
+    setExtractInfo('');
+    try {
+      const response = await fetch(`/api/characters/${selectedCharId}/extract-appearance`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: char.image, provider: extractProvider, apply: false }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        toast(data.detail || 'Extraction failed');
+        return;
+      }
+      setEditForm(prev => ({ ...prev, appearance: data.appearance_draft || prev.appearance }));
+      const n = (data.raw_tags?.general || []).length;
+      setExtractInfo(
+        (t.characters.extractDone || 'Draft filled from {provider} ({n} tags)')
+          .replace('{provider}', data.provider_used)
+          .replace('{n}', String(n)));
+    } catch (err) {
+      toast(String(err));
+    } finally {
+      setExtracting(false);
+    }
   };
 
   const handleSaveAsTemplate = async () => {
@@ -297,6 +341,33 @@ export function CharacterTab() {
                   {t.characters.appearanceHint ||
                     'This text is injected verbatim into every image prompt for panels featuring this character — keep it a rigid, reusable descriptor block.'}
                 </span>
+                {/* M1-T4: extract a draft from the uploaded reference image.
+                    The draft lands HERE for review/edit — nothing is written
+                    until the normal Save button. */}
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '8px', flexWrap: 'wrap' }}>
+                  <select
+                    className="input"
+                    style={{ width: '130px', fontSize: '12px' }}
+                    value={extractProvider}
+                    onChange={e => setExtractProvider(e.target.value as 'auto' | 'wd14' | 'llm')}
+                  >
+                    <option value="auto">{t.characters.providerAuto || 'Provider: auto'}</option>
+                    <option value="wd14">{t.characters.providerWd14 || 'WD14 (local)'}</option>
+                    <option value="llm">{t.characters.providerLlm || 'Vision LLM'}</option>
+                  </select>
+                  <button
+                    className="btn btn-secondary"
+                    onClick={handleExtractAppearance}
+                    disabled={extracting}
+                    title={t.characters.extractHint || 'Extract an appearance draft from the reference image (review before saving)'}
+                  >
+                    {extracting ? <span className="loading-spinner" /> : <FiImage size={14} />}
+                    {t.characters.extractAppearance || 'Extract appearance'}
+                  </button>
+                  {extractInfo && (
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{extractInfo}</span>
+                  )}
+                </div>
               </div>
               <div className="flex gap-sm">
                 <button className="btn btn-primary" onClick={handleSave}>{t.characters.save}</button>

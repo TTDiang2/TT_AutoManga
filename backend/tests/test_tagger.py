@@ -121,6 +121,13 @@ def client(tmp_path, monkeypatch):
     store = astore_mod.AssetStore(tmp_path / "assets", tmp_path / "assets" / "index.json")
     monkeypatch.setattr(astore_mod, "asset_store", store)
 
+    import backend.api.agent as agent_mod
+    import backend.api.assets as assets_mod
+    for mod in (agent_mod, assets_mod):
+        monkeypatch.setattr(mod, "asset_store", store)
+    from backend.render.resolve import make_resolver
+    monkeypatch.setattr(agent_mod, "_resolver", make_resolver(store))
+
     # characters library isolated
     import backend.api.characters as chars_mod
     monkeypatch.setattr(chars_mod, "CHARACTERS_FILE",
@@ -394,3 +401,118 @@ class TestVisionProbe:
                         json={"api_key": "sk-test"})
         assert r.json()["connected"] is True
         assert r.json()["vision_available"] is None
+
+
+def monkeypatch_wrap():
+    return None  # placeholder (unused; kept for minimal diff)
+
+
+def _register_panel_asset(tc, url_path: str) -> str:
+    """QC/注入测试的 panel 图必须是真实 asset（_ref_to_dataurl 只接受
+    已注册 asset 或 data URL）。返回 asset URL。"""
+    store = __import__("backend.storage.asset_store", fromlist=["x"]).asset_store
+    entry = store.save_bytes(_png((120, 90, 200)), ext="png", kind="panel")
+    return store.url_for(entry["asset_id"])
+
+
+
+class TestConsistencyQC:
+    def test_qc_report_scores_and_missing(self, client, tmp_path, monkeypatch):
+        """panel 图 tags 与 reference_tags 的 Jaccard + 缺失列表（发色/瞳色优先）。"""
+        tc = client
+        _fake_labels(tmp_path, monkeypatch)
+        _install_fake_session(monkeypatch, 7)
+        # override probs: make the panel tags a DIFFERENT set than reference
+        # (session returns fixed probs → tags g0,g1 + c0,c1)
+        import backend.api.characters as chars_mod
+        chars = chars_mod._load_characters()
+        chars.append({"id": "char_xue", "name": "Xue", "description": "",
+                      "reference_tags": ["white_hair", "blue_eyes"]})
+        chars_mod._save_characters(chars)
+
+        img = _register_panel_asset(tc, "p1")
+        chars_now = __import__("backend.api.characters", fromlist=["x"])._load_characters()
+        assert any(c.get("name") == "Xue" and c.get("reference_tags")
+                   for c in chars_now), f"ref char missing: {chars_now}"
+        pid_r = tc.post("/api/agent/projects", json={
+            "name": "qc", "panels": [
+                {"scene": "s", "characters": ["Xue"], "image": img},
+                {"scene": "s2", "characters": ["无名"], "image": img},
+                {"scene": "s3", "characters": [], "image": img}]})
+        pid = pid_r.json()["project"]["id"]
+
+        r = tc.post(f"/api/agent/projects/{pid}/qc/consistency")
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["panels_checked"] == 1        # only the panel with a ref-holding character
+        reports = body["reports"]
+        assert len(reports) == 1
+        rep = reports[0]
+        assert rep["panel_id"] == "panel_1"
+        assert rep["character"] == "Xue"
+        assert 0.0 <= rep["score"] <= 1.0
+        # reference tags absent from panel tags → missing; hair/eye first
+        assert "white_hair" in rep["missing"] and "blue_eyes" in rep["missing"]
+        assert rep["missing"][0] in ("white_hair", "blue_eyes")
+
+    def test_qc_pure_read(self, client, tmp_path, monkeypatch):
+        """红线 5：QC 绝不改 project JSON 与资产。"""
+        tc = client
+        _fake_labels(tmp_path, monkeypatch)
+        _install_fake_session(monkeypatch, 7)
+        img = _register_panel_asset(tc, "p1")
+        pid_r = tc.post("/api/agent/projects", json={
+            "name": "qc2", "panels": [{"scene": "s", "characters": ["Xue"],
+                                       "image": img}]})
+        pid = pid_r.json()["project"]["id"]
+        before = tc.get(f"/api/agent/projects/{pid}").json()
+        tc.post(f"/api/agent/projects/{pid}/qc/consistency")
+        after = tc.get(f"/api/agent/projects/{pid}").json()
+        assert before == after
+
+    def test_qc_unavailable_503(self, client, tmp_path, monkeypatch):
+        tc = client
+        _fake_labels(tmp_path, monkeypatch)
+        import backend.tagger as tagger_mod
+        monkeypatch.setattr(tagger_mod, "available", lambda: False)
+        pid_r = tc.post("/api/agent/projects", json={"name": "qc3"})
+        r = tc.post(f"/api/agent/projects/{pid_r.json()['project']['id']}/qc/consistency")
+        assert r.status_code == 503
+
+
+class TestCharacterTabQCFlow:
+    """M1-T4 后端半：appearance 保存后立即在注入链生效。"""
+
+    def test_extracted_appearance_injects_immediately(self, client, tmp_path,
+                                                      monkeypatch):
+        tc = client
+        _fake_labels(tmp_path, monkeypatch)
+        _install_fake_session(monkeypatch, 7)
+        # prompting's global-library path is bound at import time to the real
+        # data/ dir — repoint it at the isolated file or injection reads the
+        # user's actual character library (test isolation bug)
+        import backend.prompting as prompting_mod
+        monkeypatch.setattr(prompting_mod, "_CHARACTERS_FILE",
+                            tmp_path / "characters.json")
+        # extract + apply (create the character first: 404 otherwise)
+        tc.post("/api/characters/", json=[{"id": "char_x", "name": "Xue",
+                                           "description": ""}])
+        img = _register_panel_asset(tc, "ref")
+        r = tc.post("/api/characters/char_x/extract-appearance", json={
+            "image": img, "provider": "wd14", "apply": True})
+        assert r.status_code == 200, r.text
+        # the GLOBAL library's appearance is injected for panels naming the char
+        import backend.api.characters as chars_mod
+        chars = chars_mod._load_characters()
+        chars[0]["name"] = "Xue"
+        chars_mod._save_characters(chars)
+        pid_r = tc.post("/api/agent/projects", json={
+            "name": "inj", "panels": [{"scene": "s", "characters": ["Xue"],
+                                       "dialogue": ""}]})
+        pid = pid_r.json()["project"]["id"]
+        r = tc.post("/api/agent/generate", json={
+            "project_id": pid, "panel_id": "panel_1",
+            "prompt": "street", "dry_run": True})
+        plan = r.json()
+        assert any("tag_g0" in i["text"] for i in plan["injected"]
+                   if i["kind"] == "character")

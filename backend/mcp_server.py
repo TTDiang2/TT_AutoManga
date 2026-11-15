@@ -190,6 +190,10 @@ _tool(mcp_tools.tagger_models, name="tagger_models",
 _tool(mcp_tools.extract_appearance, name="extract_appearance",
       desc="Reference image -> appearance draft for a character (wd14 "
            "local tagger or vision LLM). Draft-confirm: apply=true writes.")
+_tool(mcp_tools.qc_consistency, name="qc_consistency",
+      desc="Consistency drift QC: score each imaged panel against its "
+           "characters' cached reference tags (Jaccard + missing hair/eye "
+           "tags). Pure read; regenerate flagged panels.")
 
 
 @mcp.tool(name="render_page_preview",
