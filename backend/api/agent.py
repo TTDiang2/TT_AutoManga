@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from PIL import Image
 
 from ..assembly import build_page
+from .. import compositions
 from ..prompting import bible_text
 from ..core.config import settings, is_masked_api_key
 from ..core.openai_client import client as llm_client
@@ -89,6 +90,12 @@ def _validate_panels(panels: List[Dict[str, Any]]) -> None:
             raise HTTPException(
                 status_code=400,
                 detail=f"shot must be one of {sorted(_SHOT_TAGS)}")
+        if p.get("composition") is not None \
+                and compositions.get_composition(p["composition"]) is None:
+            raise HTTPException(
+                status_code=400,
+                detail=f"unknown composition: {p['composition']} "
+                       f"(see GET /api/agent/compositions)")
 
 
 def _project_stats(project: Dict[str, Any]) -> Dict[str, Any]:
@@ -234,6 +241,13 @@ async def agent_storyboard(req: StoryboardRequest):
     panels = result.get("panels") or []
     if not panels:
         raise HTTPException(status_code=502, detail="LLM returned no panels")
+
+    # the LLM is told the composition field exists but can invent ids —
+    # drop unknown ones instead of failing the whole storyboard
+    for p in panels:
+        if p.get("composition") is not None \
+                and compositions.get_composition(p["composition"]) is None:
+            p.pop("composition", None)
 
     if not req.replace:
         # Append mode: the LLM echoes ids like panel_1..n straight from the
@@ -403,6 +417,17 @@ def _prepare_generation(payload: Dict[str, Any]) -> Dict[str, Any]:
                 extra = _SHOT_TAGS[shot][0 if prompt_format_is_tags(payload) else 1]
                 prompt = f"{prompt}, {extra}" if prompt_format_is_tags(payload) else f"{prompt}。{extra}"
                 injected.append({"kind": "shot", "text": extra})
+            # composition preset (D-3): relationship/camera framing — tags or
+            # prose matching the prompt format
+            comp_id = panel.get("composition")
+            if comp_id:
+                comp = compositions.get_composition(comp_id)
+                if comp:
+                    extra = compositions.composition_block(
+                        comp, prompt_format_is_tags(payload))
+                    if extra:
+                        prompt = f"{prompt}, {extra}" if prompt_format_is_tags(payload) else f"{prompt}。{extra}"
+                        injected.append({"kind": "composition", "text": extra})
             for block in blocks_for_panel(project, panel):
                 prompt = f"{prompt}, {block}" if prompt_format_is_tags(payload) else f"{prompt}。{block}"
                 injected.append({"kind": "character", "text": block})
@@ -669,6 +694,14 @@ async def list_models():
     if not models:
         return {"models": [], "error": "SwarmUI unreachable or no models found"}
     return {"models": models}
+
+
+@router.get("/compositions")
+async def list_compositions():
+    """Composition preset library (D-3): {id, name, nameZh, person_count,
+    tags, prose}. A panel opts in via its `composition` field; the preset
+    block is injected between shot and character blocks. Unknown ids 400."""
+    return {"compositions": compositions.load_compositions()}
 
 
 @router.get("/templates")

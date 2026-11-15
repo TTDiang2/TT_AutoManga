@@ -139,6 +139,10 @@ _tool(mcp_tools.get_asset, name="get_asset",
 _tool(mcp_tools.list_templates, name="list_templates",
       desc="All page templates with slot counts, plus rows/custom layout "
            "kinds.")
+_tool(mcp_tools.list_compositions, name="list_compositions",
+      desc="Composition preset library — relationship/camera framings "
+           "(face-to-face, chase, embrace...) assignable to a panel via its "
+           "`composition` field.")
 _tool(mcp_tools.plan_pages, name="plan_pages",
       desc="Heuristic pagination: chunk panels into pages (splash panels go "
            "solo), template chosen per slot count; apply=true builds them.")

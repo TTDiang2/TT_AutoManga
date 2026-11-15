@@ -102,6 +102,11 @@ PID=$(curl -s -X POST $BASE/api/agent/projects -H 'Content-Type: application/jso
 #    - "shot": wide|medium|close-up|extreme-close-up|splash — camera framing;
 #      injected into the image prompt AND used by assembly (close-ups get
 #      slimmer balloons; splash panels go solo in plan-pages).
+#    - "composition": a preset id from GET /api/agent/compositions (35+:
+#      solo-*, duo-face-to-face, duo-chase, duo-embrace, trio-line,
+#      crowd-focus...) — the relationship/camera block is injected between
+#      shot and character blocks; multi-character panels should always name
+#      one. Unknown ids are rejected with 400.
 #    - Dialogue lines "Name：台词" (or "Name: ") mark the speaker when Name
 #      is in that panel's characters — the bubble records `speaker`, and with
 #      2+ speakers in one panel the tails point opposite ways (check preview).

@@ -225,6 +225,13 @@ async def list_templates() -> Dict[str, Any]:
     return await _call("GET", "/api/agent/templates")
 
 
+async def list_compositions() -> Dict[str, Any]:
+    """Composition preset library ({id, nameZh, person_count, ...}). Set a
+    panel's `composition` field to one of these ids; the block is injected
+    between shot and character blocks."""
+    return await _call("GET", "/api/agent/compositions")
+
+
 async def plan_pages(project_id: str, panels_per_page: int = 4,
                      splash_panel_ids: Optional[List[str]] = None,
                      only_with_image: bool = True, apply: bool = False,

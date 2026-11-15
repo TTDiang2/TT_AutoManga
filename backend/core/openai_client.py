@@ -113,11 +113,13 @@ class OpenAIClient:
 
 Return ONLY a JSON array with this exact structure (no other text):
 [
-  {{"id": "panel_1", "scene": "scene description", "characters": ["char1", "char2"], "dialogue": "optional dialogue"}},
+  {{"id": "panel_1", "scene": "scene description", "characters": ["char1", "char2"], "dialogue": "optional dialogue", "shot": "wide|medium|close-up|extreme-close-up|splash", "composition": "optional preset id (e.g. duo-face-to-face, solo-wide; only if it fits the scene)"}},
   ...
 ]
 
-Novel text:
+Rules: one panel = one illustrated moment (never a montage). Multi-character
+panels should name a fitting composition preset id (face-to-face
+conversations, chases, embraces). Novel text:
 {text}
 """
 

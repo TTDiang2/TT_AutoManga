@@ -137,7 +137,13 @@ of him in one panel).
    look broken. This one habit eliminates most placement pain.
 4. Compose deliberately: state subject count (「一人」), camera distance,
    subject placement in frame, and light. Do not ask for text-in-art
-   (banners/plaques render as garbled glyphs).
+   (banners/plaques render as garbled glyphs). For multi-character panels
+   set the panel's `composition` field to a preset id (GET
+   /api/agent/compositions — duo-face-to-face, duo-chase, duo-embrace,
+   duo-over-shoulder, trio-line, crowd-focus...): the preset injects the
+   RELATIONSHIP framing between shot and character blocks, which hand-written
+   prompts routinely forget (two characters standing like strangers instead
+   of talking). Character blocks still own the count/gender tags.
 5. Fixed seeds make runs reproducible; variants: 4 + review for key panels.
 6. Every PNG embeds its recipe (`parameters` + `automanga` tEXt chunks).
 
