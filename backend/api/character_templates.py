@@ -5,8 +5,7 @@ from pathlib import Path
 import json
 import logging
 
-from ..core.swarmui_client import swarm_client
-from ..core.config import settings, LoraConfig
+from ..core.config import settings  # noqa: F401  (kept: some envs patch settings here)
 
 router = APIRouter(prefix="/api/characters/templates", tags=["character_templates"])
 
@@ -100,29 +99,33 @@ class GenerateCharacterImageRequest(BaseModel):
     negative_prompt: str = ""
     seed: Optional[int] = None
     character_id: str
-    project_id: str
+    project_id: Optional[str] = None
 
 
 @router.post("/generate-image")
 async def generate_character_image(req: GenerateCharacterImageRequest):
-    swarmsettings = settings.swarmui
-    loras = None
-    if swarmsettings.currentLoras:
-        loras = [LoraConfig(name=l.get("name", ""), weight=l.get("weight", 1.0)) for l in swarmsettings.currentLoras if l.get("name")]
+    """Character reference sheet — proxied through the agent generation
+    pipeline (P0-1) so the sheet registers as a tracked asset with
+    reproducible metadata instead of an ephemeral dataURL. Response keeps
+    ``{success, image}`` for the existing frontend code (``image`` is now
+    a stable asset URL; the frontend stores it verbatim)."""
+    from .agent import _do_generate  # lazy: agent imports assets at call time
 
+    payload = {
+        "prompt": req.prompt,
+        "negative_prompt": req.negative_prompt,
+        "seed": req.seed,
+        "project_id": req.project_id,
+        "apply_to_panel": False,
+        "kind": "character",
+    }
     try:
-        result = await swarm_client.generate_image(
-            prompt=req.prompt,
-            negative_prompt=req.negative_prompt,
-            model=swarmsettings.currentModel or None,
-            steps=swarmsettings.currentSteps,
-            cfg_scale=swarmsettings.currentCfgScale,
-            width=swarmsettings.currentWidth,
-            height=swarmsettings.currentHeight,
-            sampler_name=swarmsettings.currentSamplerName,
-            loras=loras,
-            seed=req.seed
-        )
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        out = await _do_generate(payload)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        return {"success": False, "error": str(e)}
+    asset = out["assets"][0]
+    return {"success": True, "image": asset["url"],
+            "asset_id": asset["asset_id"],
+            "path": asset["url"]}

@@ -419,7 +419,10 @@ export function AssetTab() {
       console.log('[Generate] negative_prompt:', negPrompt, '| seed:', seed, '| panel.prompt:', panel.prompt);
       
       const removeBG = panel.prompt.removeBG || false;
-      const response = await fetch('/api/assets/swarmui/generate', {
+      // Agent pipeline endpoint: panel art goes through the same
+      // style/character/location/shot injection + asset metadata as
+      // agent-driven generations (P0-1 single generation path).
+      const response = await fetch('/api/agent/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -427,20 +430,19 @@ export function AssetTab() {
           negative_prompt: negPrompt,
           seed,
           panel_id: panelId,
-          project_id: currentProject?.id || 'default',
-          swarmui_address: settings.swarmui.address,
+          project_id: currentProject?.id || undefined,
           remove_background: removeBG,
         }),
       });
 
       const data = await response.json();
 
-      if (data.success && data.image) {
-        updatePanelImage(panelId, data.image);
+      if (response.ok && data.assets?.length) {
+        updatePanelImage(panelId, data.assets[0].url);
         setPanelStatuses(prev => ({ ...prev, [panelId]: 'ready' }));
       } else {
         setPanelStatuses(prev => ({ ...prev, [panelId]: 'error' }));
-        setPanelErrors(prev => ({ ...prev, [panelId]: data.error || 'Generation failed' }));
+        setPanelErrors(prev => ({ ...prev, [panelId]: data.detail || data.error || 'Generation failed' }));
       }
     } catch (error) {
       console.error('Generation failed:', error);

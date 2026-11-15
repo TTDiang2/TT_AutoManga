@@ -15,7 +15,7 @@ class GenerateImageRequest(BaseModel):
     negative_prompt: str = ""
     seed: Optional[int] = None
     panel_id: str
-    project_id: str
+    project_id: Optional[str] = None
     swarmui_address: Optional[str] = None
     remove_background: bool = False
 
@@ -116,46 +116,54 @@ async def upload_image(project_id: str, panel_id: str, file: UploadFile = File(.
 
 @router.post("/swarmui/generate")
 async def generate_with_swarmui(req: GenerateImageRequest):
-    swarmsettings = settings.swarmui
+    """Legacy UI entry point — now a thin proxy over the agent generation
+    pipeline (P0-1 dual-track unification): UI generations go through the
+    same style/character/location/shot injection, PNG-recipe embedding and
+    asset metadata as agent calls, so both tracks produce comparable assets.
+
+    The response contract is preserved for existing frontend code:
+    ``{success, image, asset_id, path}`` on success, ``{success: False,
+    error}`` with HTTP 200 on SwarmUI failure (swarm_client returns rather
+    than raises; frontends branch on ``data.success``).
+    """
     if req.swarmui_address:
         swarm_client.update_address(req.swarmui_address)
-    
-    loras = None
-    if swarmsettings.currentLoras:
-        loras = [l for l in swarmsettings.currentLoras if l.name]
-    
-    try:
-        import logging
-        logger = logging.getLogger(__name__)
-        logger.info(f"[Generate] REQ from frontend: prompt='{req.prompt}', negative_prompt='{req.negative_prompt}', seed={req.seed}, panel_id={req.panel_id}")
-        logger.info(f"[Generate] Using settings: steps={swarmsettings.currentSteps}, cfg={swarmsettings.currentCfgScale}, model={swarmsettings.currentModel}, w={swarmsettings.currentWidth}, h={swarmsettings.currentHeight}")
-        
-        result = await swarm_client.generate_image(
-            prompt=req.prompt,
-            negative_prompt=req.negative_prompt,
-            model=swarmsettings.currentModel or None,
-            steps=swarmsettings.currentSteps,
-            cfg_scale=swarmsettings.currentCfgScale,
-            width=swarmsettings.currentWidth,
-            height=swarmsettings.currentHeight,
-            sampler_name=swarmsettings.currentSamplerName,
-            loras=loras,
-            seed=req.seed,
-            remove_background=req.remove_background
-        )
-        
-        if result.get("success"):
-            # Persist as asset file and hand the URL back so the frontend
-            # store does not re-embed a dataURL (which would duplicate assets
-            # on the next autosave normalization).
-            ref = _save_panel_image(req.project_id, req.panel_id, result["image"])
-            result["image"] = ref
-            result["asset_id"] = ref.rsplit("/", 1)[-1] if ref.startswith("/api/assets/file/") else None
-            result["path"] = ref
 
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    from .agent import _do_generate  # lazy: agent imports assets at call time
+
+    # Pre-proxy behavior tolerated missing projects/panels (image returned,
+    # nothing bound). Only bind to the panel when both actually exist;
+    # otherwise skip binding but still produce the tracked asset.
+    apply_to_panel = False
+    project = None
+    if req.project_id:
+        try:
+            project = storage.load_project(req.project_id)
+        except InvalidProjectIdError:
+            project = None
+    if project and any(p.get("id") == req.panel_id
+                       for p in (project.get("panels") or [])):
+        apply_to_panel = True
+
+    payload = {
+        "project_id": req.project_id,
+        "panel_id": req.panel_id,
+        "prompt": req.prompt,
+        "negative_prompt": req.negative_prompt,
+        "seed": req.seed,
+        "remove_background": req.remove_background,
+        "apply_to_panel": apply_to_panel,
+        "kind": "panel",
+    }
+    try:
+        out = await _do_generate(payload)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        return {"success": False, "error": str(e)}
+    asset = out["assets"][0]
+    return {"success": True, "image": asset["url"],
+            "asset_id": asset["asset_id"], "path": asset["url"]}
 
 
 @router.get("/swarmui/models")

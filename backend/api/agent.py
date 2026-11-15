@@ -409,7 +409,9 @@ async def _do_generate(payload: Dict[str, Any]) -> Dict[str, Any]:
             "sampler": swarm_settings.currentSamplerName,
             "width": payload.get("width") or swarm_settings.currentWidth,
             "height": payload.get("height") or swarm_settings.currentHeight,
-            "prompt_format": payload.get("prompt_format"),
+            "prompt_format": payload.get("prompt_format")
+                             or ("prose" if not prompt_format_is_tags(payload)
+                                 else "danbooru"),
             "kind": payload.get("kind") or "panel",
             "alpha_method": alpha_method if payload.get("remove_background") else None,
         })
@@ -426,7 +428,9 @@ async def _do_generate(payload: Dict[str, Any]) -> Dict[str, Any]:
                   "alpha_method": alpha_method if payload.get("remove_background") else None,
                   "width": img.size[0], "height": img.size[1],
                   "has_alpha": has_alpha, "model": model,
-                  "prompt_format": payload.get("prompt_format"),
+                  "prompt_format": payload.get("prompt_format")
+                                   or ("prose" if not prompt_format_is_tags(payload)
+                                       else "danbooru"),
                   "injected": injected},
         )
         assets_out.append({
