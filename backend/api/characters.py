@@ -2,7 +2,10 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 from pathlib import Path
+import asyncio
+import base64
 import json
+import time
 
 router = APIRouter(prefix="/api/characters", tags=["characters"])
 
@@ -69,3 +72,101 @@ async def delete_character(character_id: str):
     characters = [c for c in characters if c["id"] != character_id]
     _save_characters(characters)
     return {"success": True}
+
+
+class ExtractAppearanceRequest(BaseModel):
+    image: str                          # /api/assets/file/... or data: URL
+    provider: str = "auto"              # wd14 | llm | auto (auto → settings)
+    general_threshold: float = 0.35
+    # draft-confirm: the default NEVER touches the stored appearance —
+    # a human (or agent) reviews/edits the draft and re-posts with apply
+    apply: bool = False
+
+
+@router.post("/{character_id}/extract-appearance")
+async def extract_appearance(character_id: str, req: ExtractAppearanceRequest):
+    """Reference image → appearance draft (M1-T2, dual provider).
+
+    wd14: local ONNX tagger → danbooru tag string (rating excluded); also
+    caches ``reference_tags`` for the consistency QC (M1-T5).
+    llm:  vision chat → English appearance prose (requires a vision-capable
+    endpoint; a text-only endpoint errors with a pointer to wd14).
+    Draft-confirm: with apply=false (default) nothing is written; the
+    response carries the draft + raw evidence for review."""
+    from ..core.config import settings, is_masked_api_key
+    from ..core.openai_client import client as llm
+    from ..tagger import (ModelError, TaggerUnavailable, available,
+                          _install_hint)
+
+    provider = req.provider
+    if provider not in ("wd14", "llm", "auto"):
+        raise HTTPException(status_code=400,
+                            detail="provider must be wd14|llm|auto")
+    if provider == "auto":
+        provider = settings.tagger.default_provider or "wd14"
+
+    characters = _load_characters()
+    character = next((c for c in characters if c["id"] == character_id), None)
+    if character is None:
+        raise HTTPException(status_code=404, detail="Character not found")
+
+    from ..api.agent import _ref_to_dataurl
+    dataurl = _ref_to_dataurl(req.image)
+    if not dataurl:
+        raise HTTPException(status_code=400,
+                            detail="image must be an asset URL or data: URL")
+
+    if provider == "wd14":
+        if not available():
+            raise HTTPException(status_code=503, detail=_install_hint())
+        from ..tagger import tag_image
+        try:
+            raw = base64.b64decode(dataurl.split(",", 1)[1])
+            tags_result = await asyncio.get_event_loop().run_in_executor(
+                None, lambda: tag_image(raw, general_threshold=req.general_threshold))
+        except TaggerUnavailable as e:
+            raise HTTPException(status_code=503, detail=str(e))
+        except ModelError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        except (ValueError, OSError) as e:
+            raise HTTPException(status_code=400, detail=f"invalid image: {e}")
+        from ..appearance import draft_from_tags
+        draft = draft_from_tags(tags_result)
+        result: Dict[str, Any] = {
+            "provider_used": "wd14",
+            "appearance_draft": draft["draft"],
+            "reference_tags": draft["reference_tags"],
+            "raw_tags": tags_result,
+            "applied": False,
+        }
+    else:   # llm
+        llm.reload_from_settings()
+        if not llm.api_key:
+            raise HTTPException(
+                status_code=400,
+                detail="no api_key configured — set it in Settings, or use "
+                       "the wd14 provider (no external service needed)")
+        result = await llm.vision_appearance(dataurl)
+        if result.get("error"):
+            raise HTTPException(
+                status_code=502,
+                detail=f"vision call failed: {result['error']} — if this "
+                       f"endpoint does not support vision, use the wd14 "
+                       f"provider")
+        from ..appearance import draft_from_vision
+        result = {
+            "provider_used": "llm",
+            "appearance_draft": draft_from_vision(result.get("appearance") or ""),
+            "reference_tags": None,   # no tag evidence from prose — QC needs wd14
+            "raw_tags": None,
+            "applied": False,
+        }
+
+    if req.apply:
+        character["appearance"] = result["appearance_draft"]
+        if result.get("reference_tags"):
+            character["reference_tags"] = result["reference_tags"]
+        character["updatedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        _save_characters(characters)
+        result["applied"] = True
+    return result

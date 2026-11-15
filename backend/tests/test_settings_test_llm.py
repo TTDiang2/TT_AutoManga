@@ -43,7 +43,7 @@ class TestLLMProbe:
         orig = llm_mod.client.chat_completion
         llm_mod.client.chat_completion = monkey
         try:
-            r = tc.post("/api/settings/test-llm", json={})
+            r = tc.post("/api/settings/test-llm", json={"api_key": "sk-test"})
         finally:
             llm_mod.client.chat_completion = orig
         assert r.status_code == 200
@@ -60,7 +60,7 @@ class TestLLMProbe:
         orig = llm_mod.client.chat_completion
         llm_mod.client.chat_completion = AsyncMock(side_effect=boom)
         try:
-            r = tc.post("/api/settings/test-llm", json={})
+            r = tc.post("/api/settings/test-llm", json={"api_key": "sk-test"})
         finally:
             llm_mod.client.chat_completion = orig
         # structured error, never a 500
@@ -70,19 +70,20 @@ class TestLLMProbe:
         assert "connection refused" in body["error"]
         assert isinstance(body["latency_ms"], int)
 
-    def test_api_key_never_echoed_in_error(self, client):
+    def test_api_key_never_echoed_in_error(self, client, monkeypatch):
         tc, llm_mod = client
-        llm_mod.client.update_config(api_key="sk-super-secret-123")
+        # patch the STORED settings (the reload source) — a singleton preset
+        # would be overwritten and the real machine settings leak in
+        from backend.core import config as config_mod
+        monkeypatch.setattr(config_mod.settings.api, "api_key",
+                            "sk-super-secret-123")
 
         async def boom(*args, **kwargs):
             raise RuntimeError("auth failed for sk-super-secret-123")
         orig = llm_mod.client.chat_completion
         llm_mod.client.chat_completion = AsyncMock(side_effect=boom)
         try:
-            # pass the key via the request body (the endpoint re-reads stored
-            # settings first, so a preset key would be overwritten)
-            r = tc.post("/api/settings/test-llm", json={
-                "api_key": "sk-super-secret-123"})
+            r = tc.post("/api/settings/test-llm", json={})
         finally:
             llm_mod.client.chat_completion = orig
         body = r.json()
@@ -90,8 +91,10 @@ class TestLLMProbe:
         assert "sk-super-secret-123" not in body["error"]
         assert "****" in body["error"]
 
-    def test_endpoint_override_forwarded(self, client):
+    def test_endpoint_override_forwarded(self, client, monkeypatch):
         tc, llm_mod = client
+        from backend.core import config as config_mod
+        monkeypatch.setattr(config_mod.settings.api, "api_key", "sk-test")
         captured = {}
 
         async def ok(*args, **kwargs):

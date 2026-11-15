@@ -16,6 +16,8 @@ export function SettingsTab() {
   const [llmStatus, setLLMStatus] = useState<boolean | null>(null);
   const [llmError, setLLMError] = useState('');
   const [llmLatency, setLLMLatency] = useState<number | null>(null);
+  const [visionStatus, setVisionStatus] = useState<boolean | null>(null);
+  const [isTestingVision, setIsTestingVision] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   useEffect(() => {
@@ -105,11 +107,15 @@ export function SettingsTab() {
     }
   };
 
-  const testLLMConnection = async () => {
-    setIsTestingLLM(true);
-    setLLMStatus(null);
+  const testLLMConnection = async (mode: 'text' | 'vision' = 'text') => {
+    if (mode === 'text') {
+      setIsTestingLLM(true);
+      setLLMStatus(null);
+    } else {
+      setIsTestingVision(true);
+      setVisionStatus(null);
+    }
     setLLMError('');
-    setLLMLatency(null);
 
     try {
       const response = await fetch('/api/settings/test-llm', {
@@ -119,19 +125,34 @@ export function SettingsTab() {
           endpoint: localSettings.api.endpoint || undefined,
           api_key: localSettings.api.api_key || undefined,
           model: localSettings.api.model || undefined,
+          mode,
         }),
       });
       const data = await response.json();
-      setLLMStatus(!!data.connected);
-      setLLMLatency(typeof data.latency_ms === 'number' ? data.latency_ms : null);
-      if (!data.connected) {
-        setLLMError(data.error || 'Connection failed');
+      if (mode === 'text') {
+        setLLMStatus(!!data.connected);
+        setLLMLatency(typeof data.latency_ms === 'number' ? data.latency_ms : null);
+        if (!data.connected) {
+          setLLMError(data.error || 'Connection failed');
+        }
+      } else {
+        // vision_available: true/false/null(unknown) — a failed probe is a
+        // normal result, shown honestly (M1-T3)
+        setVisionStatus(data.vision_available === true);
+        if (data.vision_available !== true && data.error) {
+          setLLMError(data.error);
+        }
       }
     } catch {
-      setLLMStatus(false);
-      setLLMError('Connection failed');
+      if (mode === 'text') {
+        setLLMStatus(false);
+        setLLMError('Connection failed');
+      } else {
+        setVisionStatus(false);
+      }
     } finally {
-      setIsTestingLLM(false);
+      if (mode === 'text') setIsTestingLLM(false);
+      else setIsTestingVision(false);
     }
   };
 
@@ -178,7 +199,7 @@ export function SettingsTab() {
             <div className="flex gap-sm items-center flex-wrap">
               <button
                 className="btn btn-secondary"
-                onClick={testLLMConnection}
+                onClick={() => testLLMConnection('text')}
                 disabled={isTestingLLM}
               >
                 {isTestingLLM ? (
@@ -194,7 +215,31 @@ export function SettingsTab() {
               {llmStatus === true && llmLatency != null && (
                 <span className="text-xs text-muted">{llmLatency} ms</span>
               )}
+              {/* M1-T3: third status light — vision capability for the
+                  appearance-extraction llm provider; a failed probe is an
+                  honest "no", not an error */}
+              <button
+                className="btn btn-secondary"
+                onClick={() => testLLMConnection('vision')}
+                disabled={isTestingVision}
+                title={t.settings.visionProbeHint || 'Probe whether the endpoint accepts images (needed for the LLM appearance provider; the local WD14 tagger works without it)'}
+              >
+                {isTestingVision ? (
+                  <span className="loading-spinner" />
+                ) : visionStatus === true ? (
+                  <><FiCheck size={14} /> Vision OK</>
+                ) : visionStatus === false ? (
+                  <><FiX size={14} /> {t.settings.visionUnavailable || 'No vision'}</>
+                ) : (
+                  t.settings.visionProbe || 'Probe Vision'
+                )}
+              </button>
             </div>
+            {visionStatus === false && (
+              <div className="text-xs mt-sm" style={{ color: 'var(--text-muted, #888)' }}>
+                {t.settings.visionFallbackHint || 'Image prompts (LLM appearance provider) will not work — the local WD14 tagger path is unaffected.'}
+              </div>
+            )}
             {llmError && (
               <div
                 className="text-xs mt-sm"

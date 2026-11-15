@@ -28,7 +28,7 @@ Human ──UI────> /api/*      ──┴──> project.json (panels + 
 Start the server: `python -m backend.main 5180` (probe: `GET /api/health`).
 CLI alternative: `python -m backend.agent_cli <cmd>` (set `AUTOMANGA_URL` to
 override the base URL).
-MCP alternative: `python -m backend.mcp_server` exposes the same API as 32
+MCP alternative: `python -m backend.mcp_server` exposes the same API as 34
 typed MCP tools (any MCP client; `render_page_preview` returns image
 content). A portable workflow skill lives at `skills/manga-maker/SKILL.md`
 (agentskills.io format).
@@ -303,6 +303,22 @@ without it the endpoint answers 503. Preview/export scale clamps at 8
 (600x900 @8 = 4800x7200). Generated PNGs embed their full recipe as tEXt
 chunks (`parameters` text block + `automanga` JSON) so any export stays
 reproducible outside the asset index.
+
+**Reference image → appearance (M1)**: `GET /api/agent/tagger/models` lists
+the local WD14 tagger catalog (own data dir → external dirs — kohya_ss's
+`wd14_tagger_model` is reused read-only, never a runtime dependency →
+pinned download) plus onnxruntime availability. `POST /api/agent/tagger/tag
+{image, model?, general_threshold?}` returns raw
+`{general, character, rating}` tags. `POST
+/api/characters/{character_id}/extract-appearance {image, provider:
+"wd14"|"llm"|"auto", apply: false}` turns a reference image into an
+appearance draft: **draft-confirm** — without `apply: true` nothing is
+written (a hand-written appearance is never silently overwritten); with
+`apply: true` the draft (and, for wd14, `reference_tags` used by the
+consistency QC) is stored on the character. The `llm` provider needs a
+vision-capable endpoint — probe it with `POST /api/settings/test-llm
+{"mode": "vision"}`; a failed probe is an honest "no", and wd14 covers the
+same need offline.
 
 ## 6. Image generation notes
 

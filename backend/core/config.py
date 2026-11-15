@@ -73,10 +73,21 @@ class DefaultSettings(BaseModel):
     exportQuality: str = "high"
 
 
+class TaggerConfig(BaseModel):
+    # M1: WD14 tagger — default provider needs no external service; model
+    # resolution: own data dir → these external dirs (READ-ONLY reuse of
+    # e.g. kohya_ss's downloaded wd14_tagger_model) → pinned download
+    default_provider: str = "wd14"
+    model_dirs: list[str] = [
+        r"D:\AI\kohya_ss-26.0.0\kohya_ss-26.0.0\wd14_tagger_model",
+    ]
+
+
 class AppSettings(BaseModel):
     api: APIConfig = APIConfig()
     swarmui: SwarmUIConfig = SwarmUIConfig()
     defaults: DefaultSettings = DefaultSettings()
+    tagger: TaggerConfig = TaggerConfig()
     language: str = "en"
 
 

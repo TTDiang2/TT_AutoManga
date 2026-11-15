@@ -1495,6 +1495,52 @@ async def upscale_asset(req: UpscaleRequest):
             "model": req.model}
 
 
+# Local WD14 tagger (optional onnxruntime; no SwarmUI needed) — M1-T1
+
+@router.get("/tagger/models")
+async def list_tagger_models():
+    """WD14 tagger model catalog + per-model resolution status (own data dir
+    / external dir like kohya's downloads / downloadable) + onnxruntime
+    availability. Pure metadata — never triggers a download."""
+    from ..tagger import list_models
+    return list_models()
+
+
+class TaggerRequest(BaseModel):
+    image: str                         # /api/assets/file/... or data: URL
+    model: str = "wd-convnext-v3"
+    general_threshold: float = 0.35
+    character_threshold: float = 0.35
+
+
+@router.post("/tagger/tag")
+async def tagger_tag_image(req: TaggerRequest):
+    """Raw WD14 tags for one image (M1-T2's engine path and the QC loop's
+    primitive). Read-only analysis — never writes assets or project JSON."""
+    from ..tagger import (ModelError, TaggerUnavailable, available,
+                          _install_hint, tag_image)
+    if not available():
+        raise HTTPException(status_code=503, detail=_install_hint())
+    src = _ref_to_dataurl(req.image)
+    if not src:
+        raise HTTPException(status_code=400,
+                            detail="image must be an asset URL or data: URL")
+    try:
+        raw = base64.b64decode(src.split(",", 1)[1])
+        result = await asyncio.get_event_loop().run_in_executor(
+            None, lambda: tag_image(raw, req.model, req.general_threshold,
+                                    req.character_threshold))
+    except TaggerUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except ModelError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except httpx.HTTPError as e:   # model download transport failure
+        raise HTTPException(status_code=502, detail=f"model download failed: {e}")
+    except (ValueError, OSError) as e:   # UnidentifiedImageError is an OSError
+        raise HTTPException(status_code=400, detail=f"invalid image: {e}")
+    return result
+
+
 class AgentExportRequest(BaseModel):
     project_id: str
     format: str = "both"       # pdf | zip | both

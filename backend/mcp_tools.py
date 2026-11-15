@@ -390,6 +390,27 @@ async def list_inference_models() -> Dict[str, Any]:
     return await _call("GET", "/api/agent/inference-models")
 
 
+async def tagger_models() -> Dict[str, Any]:
+    """WD14 tagger catalog + per-model status (own dir / external dir like
+    kohya's downloads / downloadable) + onnxruntime availability."""
+    return await _call("GET", "/api/agent/tagger/models")
+
+
+async def extract_appearance(character_id: str, image: str,
+                             provider: str = "auto",
+                             general_threshold: float = 0.35,
+                             apply: bool = False) -> Dict[str, Any]:
+    """Reference image → appearance draft for a character (M1-T2).
+    provider: wd14 (local tagger, also caches reference_tags for QC) | llm
+    (vision chat) | auto (settings default). Draft-confirm: apply=false
+    (default) returns the draft WITHOUT writing; apply=true writes it."""
+    return await _call("POST",
+                       f"/api/characters/{character_id}/extract-appearance",
+                       json={"image": image, "provider": provider,
+                             "general_threshold": general_threshold,
+                             "apply": apply})
+
+
 async def upscale_image(asset_url: str, model: str = "realesrgan-anime-6b",
                         tile: int = 512) -> Dict[str, Any]:
     """Upscale an asset x4 with a local ONNX model (downloaded on first use,

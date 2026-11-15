@@ -184,6 +184,12 @@ _tool(mcp_tools.list_inference_models, name="list_inference_models",
 _tool(mcp_tools.upscale_image, name="upscale_image",
       desc="Upscale an asset x4 with a local model (no SwarmUI needed) for "
            "print-resolution output; returns a new asset URL.")
+_tool(mcp_tools.tagger_models, name="tagger_models",
+      desc="WD14 tagger model catalog + status (external dirs like kohya's "
+           "downloads are read-only reused).")
+_tool(mcp_tools.extract_appearance, name="extract_appearance",
+      desc="Reference image -> appearance draft for a character (wd14 "
+           "local tagger or vision LLM). Draft-confirm: apply=true writes.")
 
 
 @mcp.tool(name="render_page_preview",

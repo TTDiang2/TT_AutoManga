@@ -208,6 +208,29 @@ Scene outlines to expand (keep order, one panel per scene):
         except Exception as e:
             return {"panels": [], "error": str(e)}
 
+    async def vision_appearance(self, image_dataurl: str,
+                                hint: str = "") -> Dict[str, Any]:
+        """M1-T2 llm path: one reference image → English appearance block.
+        Sends OpenAI-style image content parts; text-only endpoints reject
+        these with a 4xx, which the caller surfaces as "endpoint does not
+        support vision — use the wd14 provider"."""
+        from ..appearance import VISION_APPEARANCE_SYSTEM
+        prompt = ("Describe this character's appearance for a reusable "
+                  "prompt block.")
+        if hint:
+            prompt += f" Additional context: {hint}"
+        content = [
+            {"type": "text", "text": prompt},
+            {"type": "image_url", "image_url": {"url": image_dataurl}},
+        ]
+        messages = [{"role": "user", "content": content}]
+        try:
+            result = await self.chat_completion(messages, temperature=0.3,
+                                                system_prompt=VISION_APPEARANCE_SYSTEM)
+            return {"appearance": result["choices"][0]["message"]["content"]}
+        except Exception as e:
+            return {"error": str(e)}
+
     async def enhance_prompt(self, scene_description: str, mode: str,
                              bible: Optional[str] = None) -> Dict[str, Any]:
         if mode == "turbo":

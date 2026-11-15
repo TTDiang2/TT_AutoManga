@@ -120,6 +120,14 @@ of him in one panel).
 6. **Verify side-by-side.** Before assembly, fetch every panel featuring a
    recurring character and LOOK at them together; regenerate outliers
    (new seed or amended prompt) until the cast is stable.
+7. **Extract, don't guess (M1).** A character reference image can seed the
+   rigid block: `extract_appearance(character, image)` runs the local WD14
+   tagger (or a vision LLM) and returns a draft — REVIEW it, drop plot/
+   emotion noise, keep the physical traits, then `apply: true`. WD14 also
+   caches `reference_tags`, which the consistency QC (Jaccard against
+   generated panels) uses to flag drift — run `qc_consistency` after each
+   batch and regenerate the flagged panels. The draft-confirm rule is
+   deliberate: extraction is assistance, the human's edited block is canon.
 
 ## 4. Image prompt craft
 

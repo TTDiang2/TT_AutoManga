@@ -48,10 +48,16 @@ class DefaultSettingsUpdate(BaseModel):
     exportQuality: Optional[str] = None
 
 
+class TaggerConfigUpdate(BaseModel):
+    default_provider: Optional[str] = None
+    model_dirs: Optional[List[str]] = None
+
+
 class FullSettingsUpdate(BaseModel):
     api: Optional[APIConfigUpdate] = None
     swarmui: Optional[SwarmUIConfigUpdate] = None
     defaults: Optional[DefaultSettingsUpdate] = None
+    tagger: Optional[TaggerConfigUpdate] = None
     language: Optional[str] = None
 
 
@@ -66,6 +72,7 @@ async def get_settings():
         "api": api,
         "swarmui": config.settings.swarmui.model_dump(),
         "defaults": config.settings.defaults.model_dump(),
+        "tagger": config.settings.tagger.model_dump(),
         "language": config.settings.language
     }
 
@@ -137,6 +144,12 @@ async def update_settings(update: FullSettingsUpdate):
                 config.settings.defaults.autoSaveInterval = update.defaults.autoSaveInterval
             if update.defaults.exportQuality is not None:
                 config.settings.defaults.exportQuality = update.defaults.exportQuality
+
+        if update.tagger:
+            if update.tagger.default_provider is not None:
+                config.settings.tagger.default_provider = update.tagger.default_provider
+            if update.tagger.model_dirs is not None:
+                config.settings.tagger.model_dirs = update.tagger.model_dirs
         
         if update.language is not None:
             config.settings.language = update.language
@@ -162,16 +175,37 @@ class TestLLMRequest(BaseModel):
     endpoint: Optional[str] = None
     api_key: Optional[str] = None
     model: Optional[str] = None
+    # "text" (default) = plain connectivity; "vision" = send a tiny image as
+    # an OpenAI-style content part and report whether the endpoint accepts it
+    mode: str = "text"
+
+
+def _probe_image_dataurl() -> str:
+    """64x64 solid-color PNG as a data URL (M1-T3 vision probe)."""
+    import base64 as _b64
+    import io as _io
+    from PIL import Image as _Image
+    img = _Image.new("RGB", (64, 64), (200, 60, 60))
+    buf = _io.BytesIO()
+    img.save(buf, format="PNG")
+    return "data:image/png;base64," + _b64.b64encode(buf.getvalue()).decode()
 
 
 @router.post("/test-llm")
 async def test_llm(req: TestLLMRequest):
     """Probe the configured OpenAI-compatible LLM endpoint with a tiny chat
     completion. Always answers HTTP 200 with a structured result
-    ({connected, model, latency_ms, reply|error}) — a wrong endpoint/key must
-    surface as a usable error message, never a 500 (P0-3 degraded-mode UX).
-    Errors are sanitized: the stored API key never appears in the message."""
+    ({connected, model, latency_ms, reply|error, vision_available?}) — a
+    wrong endpoint/key must surface as a usable error message, never a 500
+    (P0-3 degraded-mode UX). mode="vision" additionally sends a 64x64 image
+    as a content part: a text-only endpoint typically rejects it, which the
+    UI surfaces as the third status light's "off" state — a failed probe is
+    a normal result, not a bug. Errors are sanitized: the stored API key
+    never appears in the message."""
     from ..core.openai_client import client as llm
+
+    if req.mode not in ("text", "vision"):
+        raise HTTPException(status_code=400, detail="mode must be text|vision")
 
     llm.reload_from_settings()
     # the probe overrides the singleton for its own request; restore
@@ -188,11 +222,23 @@ async def test_llm(req: TestLLMRequest):
         if req.model:
             llm.update_config(model=req.model)
 
+        if not llm.api_key:
+            return {"connected": False, "model": llm.model or "",
+                    "error": "no api_key configured — set it in Settings first",
+                    "vision_available": None, "latency_ms": 0}
+
         started = time.monotonic()
+        if req.mode == "vision":
+            messages = [{"role": "user", "content": [
+                {"type": "text", "text": "Reply with the single word: pong"},
+                {"type": "image_url",
+                 "image_url": {"url": _probe_image_dataurl()}},
+            ]}]
+        else:
+            messages = [{"role": "user",
+                         "content": "Reply with the single word: pong"}]
         try:
-            result = await llm.chat_completion(
-                [{"role": "user", "content": "Reply with the single word: pong"}],
-                temperature=0)
+            result = await llm.chat_completion(messages, temperature=0)
             content = ""
             try:
                 content = (result.get("choices") or [{}])[0].get(
@@ -201,13 +247,25 @@ async def test_llm(req: TestLLMRequest):
                 pass
             return {"connected": True, "model": llm.model or "",
                     "reply": content.strip()[:80],
+                    "vision_available": True if req.mode == "vision" else None,
                     "latency_ms": int((time.monotonic() - started) * 1000)}
         except Exception as e:
             msg = str(e)
             if llm.api_key and llm.api_key in msg:
                 msg = msg.replace(llm.api_key, "****")
-            return {"connected": False, "model": llm.model or "",
+            vision_available = None
+            if req.mode == "vision":
+                # a rejection OF THE IMAGE FORMAT is a meaningful "no vision"
+                # answer; a transport failure leaves the question open (None)
+                lower = msg.lower()
+                is_rejection = any(
+                    k in lower for k in ("image", "content part", "multimodal",
+                                         "vision", "invalid content", "400"))
+                vision_available = False if is_rejection else None
+            return {"connected": False,
+                    "model": llm.model or "",
                     "error": msg[:300],
+                    "vision_available": vision_available,
                     "latency_ms": int((time.monotonic() - started) * 1000)}
     finally:
         llm.endpoint, llm.api_key, llm.model = saved

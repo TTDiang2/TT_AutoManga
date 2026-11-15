@@ -125,6 +125,15 @@ def main(argv=None):
     sp.add_argument("--scale", type=float, default=2.0)
     sp.add_argument("-o", "--out", default="preview.png")
 
+    sp = sub.add_parser("tagger-models")
+
+    sp = sub.add_parser("extract-appearance")
+    sp.add_argument("character_id")
+    sp.add_argument("image", help="asset URL or image file path")
+    sp.add_argument("--provider", default="auto", choices=["auto", "wd14", "llm"])
+    sp.add_argument("--apply", action="store_true",
+                    help="write the draft into the character record (default: draft only)")
+
     sp = sub.add_parser("export")
     sp.add_argument("project_id")
     sp.add_argument("--format", default="both", choices=["pdf", "zip", "both"])
@@ -186,6 +195,17 @@ def main(argv=None):
         with open(args.out, "wb") as f:
             f.write(data)
         print(f"saved {args.out} ({len(data)} bytes)")
+    elif args.cmd == "tagger-models":
+        _print(_request("GET", "/api/agent/tagger/models"))
+    elif args.cmd == "extract-appearance":
+        import base64 as _b64
+        img = args.image
+        if not img.startswith(("http://", "data:")):
+            with open(img, "rb") as f:
+                img = "data:image/png;base64," + _b64.b64encode(f.read()).decode()
+        _print(_request(
+            "POST", f"/api/characters/{args.character_id}/extract-appearance",
+            {"image": img, "provider": args.provider, "apply": args.apply}))
     elif args.cmd == "export":
         _print(_request("POST", "/api/agent/export",
                         {"project_id": args.project_id, "format": args.format,
