@@ -74,8 +74,13 @@ def _cleanup_orphan_assets() -> None:
     removed = 0
     for asset_id in list(asset_store.ids()):
         if asset_id not in referenced:
-            if asset_store.remove(asset_id):
-                removed += 1
+            # 清理失败（文件被占用、回收站不可用等）不应该阻断服务启动，
+            # 否则一张删不掉的孤儿图就能让整个后端起不来。
+            try:
+                if asset_store.remove(asset_id):
+                    removed += 1
+            except Exception as e:
+                logger.warning("[Cleanup] skip %s: %s", asset_id, e)
 
     # Legacy per-project dirs (pre-refactor uploads): same rule as before.
     for item in ASSETS_DIR.iterdir():
@@ -84,8 +89,11 @@ def _cleanup_orphan_assets() -> None:
         for pf in item.rglob("*"):
             if pf.is_file() and str(pf.resolve()) not in referenced_paths \
                     and pf.name != "index.json":
-                pf.unlink()
-                removed += 1
+                try:
+                    pf.unlink()
+                    removed += 1
+                except Exception as e:
+                    logger.warning("[Cleanup] skip %s: %s", pf, e)
 
     if removed > 0:
         logger.info("[Cleanup] Removed %d orphan asset file(s)", removed)

@@ -132,7 +132,21 @@ class SwarmUIClient:
         mask_image: str = None,          # data URL inpaint mask (with init_image)
     ) -> Dict[str, Any]:
         swarmsettings = settings.swarmui
-        
+        eff_model = model or swarmsettings.currentModel or ""
+
+        # MOSS-Image 有两个版本，参数需求几乎是相反的：
+        #   - 社区 turbo（*_turbo_*）：蒸馏模型，8 步 / CFG 1
+        #   - 官方 SFT（无 turbo）：50 步 / CFG 3 的 flow-matching 模型
+        # 把蒸馏配方套到 SFT 上会得到一张雾化的废图（实测：细节全失、像没跑完），
+        # 反过来 SFT 配方套到 turbo 上会过曝。这里按模型名做一次纠偏，
+        # 用户显式给足步数/CFG 时不干预。
+        _m = eff_model.lower()
+        if "moss" in _m and "turbo" not in _m:
+            if steps is None or steps < 20:
+                steps = 30
+            if cfg_scale is None or cfg_scale < 2.0:
+                cfg_scale = 3.0
+
         if not await self.ensure_session():
             return {"success": False, "error": "Failed to get SwarmUI session"}
         
@@ -143,7 +157,7 @@ class SwarmUIClient:
             "images": 1,
             "prompt": full_prompt,
             "negativeprompt": negative_prompt or "",
-            "model": model or swarmsettings.currentModel or "",
+            "model": eff_model,
             "width": width or swarmsettings.currentWidth or 1024,
             "height": height or swarmsettings.currentHeight or 1024,
             "cfgscale": cfg_scale or swarmsettings.currentCfgScale or 7.0,
