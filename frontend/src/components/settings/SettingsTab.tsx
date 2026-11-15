@@ -12,6 +12,10 @@ export function SettingsTab() {
   const [isSaving, setIsSaving] = useState(false);
   const [isTestingSwarmUI, setIsTestingSwarmUI] = useState(false);
   const [swarmUIStatus, setSwarmUIStatus] = useState<boolean | null>(null);
+  const [isTestingLLM, setIsTestingLLM] = useState(false);
+  const [llmStatus, setLLMStatus] = useState<boolean | null>(null);
+  const [llmError, setLLMError] = useState('');
+  const [llmLatency, setLLMLatency] = useState<number | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   useEffect(() => {
@@ -89,7 +93,7 @@ export function SettingsTab() {
   const testSwarmUIConnection = async () => {
     setIsTestingSwarmUI(true);
     setSwarmUIStatus(null);
-    
+
     try {
       const response = await fetch('/api/assets/swarmui/test');
       const data = await response.json();
@@ -98,6 +102,36 @@ export function SettingsTab() {
       setSwarmUIStatus(false);
     } finally {
       setIsTestingSwarmUI(false);
+    }
+  };
+
+  const testLLMConnection = async () => {
+    setIsTestingLLM(true);
+    setLLMStatus(null);
+    setLLMError('');
+    setLLMLatency(null);
+
+    try {
+      const response = await fetch('/api/settings/test-llm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          endpoint: localSettings.api.endpoint || undefined,
+          api_key: localSettings.api.api_key || undefined,
+          model: localSettings.api.model || undefined,
+        }),
+      });
+      const data = await response.json();
+      setLLMStatus(!!data.connected);
+      setLLMLatency(typeof data.latency_ms === 'number' ? data.latency_ms : null);
+      if (!data.connected) {
+        setLLMError(data.error || 'Connection failed');
+      }
+    } catch {
+      setLLMStatus(false);
+      setLLMError('Connection failed');
+    } finally {
+      setIsTestingLLM(false);
     }
   };
 
@@ -137,6 +171,38 @@ export function SettingsTab() {
               })}
               placeholder="https://api.openai.com/v1"
             />
+          </div>
+
+          <div className="form-group">
+            <label>LLM Connection</label>
+            <div className="flex gap-sm items-center flex-wrap">
+              <button
+                className="btn btn-secondary"
+                onClick={testLLMConnection}
+                disabled={isTestingLLM}
+              >
+                {isTestingLLM ? (
+                  <span className="loading-spinner" />
+                ) : llmStatus === true ? (
+                  <><FiCheck size={14} /> {t.settings.connected || 'Connected'}</>
+                ) : llmStatus === false ? (
+                  <><FiX size={14} /> {t.settings.failed || 'Failed'}</>
+                ) : (
+                  t.settings.testConnection
+                )}
+              </button>
+              {llmStatus === true && llmLatency != null && (
+                <span className="text-xs text-muted">{llmLatency} ms</span>
+              )}
+            </div>
+            {llmError && (
+              <div
+                className="text-xs mt-sm"
+                style={{ color: 'var(--accent-danger, #ef4444)', wordBreak: 'break-word' }}
+              >
+                {llmError}
+              </div>
+            )}
           </div>
 
           <div className="form-group">

@@ -1,6 +1,8 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
+import time
+
 from ..core import config
 from ..core.config import is_masked_api_key
 
@@ -148,3 +150,51 @@ async def reset_settings():
         return {"success": True}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+class TestLLMRequest(BaseModel):
+    endpoint: Optional[str] = None
+    api_key: Optional[str] = None
+    model: Optional[str] = None
+
+
+@router.post("/test-llm")
+async def test_llm(req: TestLLMRequest):
+    """Probe the configured OpenAI-compatible LLM endpoint with a tiny chat
+    completion. Always answers HTTP 200 with a structured result
+    ({connected, model, latency_ms, reply|error}) — a wrong endpoint/key must
+    surface as a usable error message, never a 500 (P0-3 degraded-mode UX).
+    Errors are sanitized: the stored API key never appears in the message."""
+    from ..core.openai_client import client as llm
+
+    llm.reload_from_settings()
+    if req.endpoint:
+        llm.update_config(endpoint=req.endpoint)
+    # the frontend echoes the masked key from GET /api/settings/; only a
+    # freshly typed key overrides the stored one
+    if req.api_key is not None and not is_masked_api_key(req.api_key):
+        llm.update_config(api_key=req.api_key)
+    if req.model:
+        llm.update_config(model=req.model)
+
+    started = time.monotonic()
+    try:
+        result = await llm.chat_completion(
+            [{"role": "user", "content": "Reply with the single word: pong"}],
+            temperature=0)
+        content = ""
+        try:
+            content = (result.get("choices") or [{}])[0].get(
+                "message", {}).get("content") or ""
+        except Exception:
+            pass
+        return {"connected": True, "model": llm.model or "",
+                "reply": content.strip()[:80],
+                "latency_ms": int((time.monotonic() - started) * 1000)}
+    except Exception as e:
+        msg = str(e)
+        if llm.api_key and llm.api_key in msg:
+            msg = msg.replace(llm.api_key, "****")
+        return {"connected": False, "model": llm.model or "",
+                "error": msg[:300],
+                "latency_ms": int((time.monotonic() - started) * 1000)}

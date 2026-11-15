@@ -46,6 +46,8 @@ if not defined PY goto :no_python
 
 echo [i] interpreter: !PY!
 echo [i] address    : %BASE%
+echo [i] storyboard+pages work without SwarmUI; for image generation
+echo     also run: start-swarmui.bat
 echo.
 
 REM ------------------------------------------------------------
