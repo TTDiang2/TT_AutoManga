@@ -730,6 +730,76 @@ async def list_templates():
     }
 
 
+# ---------------------------------------------------------------------------
+# Template thumbnails (C-1): pure geometry, no SwarmUI needed
+# ---------------------------------------------------------------------------
+
+_THUMB_SCALES = (0.05, 1.0)
+
+
+def _collect_thumbnail_templates() -> List[Dict[str, Any]]:
+    """Every thumbnailable template: 27 builtins (regular/webtoon/dynamic),
+    saved user templates, and one rows example (kind:rows geometry)."""
+    from ..composer_builtins import TEMPLATES, DYNAMIC_TEMPLATES, WEBTOON_TEMPLATES
+    from .composer_templates import _load as load_user_templates
+
+    out = []
+    for t in TEMPLATES:
+        out.append(dict(t, _kind="builtin"))
+    for t in WEBTOON_TEMPLATES:
+        out.append(dict(t, _kind="webtoon"))
+    for t in DYNAMIC_TEMPLATES:
+        out.append(dict(t, _kind="dynamic"))
+    try:
+        for t in load_user_templates():
+            out.append(dict(t, _kind="user"))
+    except Exception as e:
+        logger.warning("user template listing failed: %s", e)
+    from ..composer_builtins import gen_rows
+    out.append({"id": "rows-example", "name": "rows [2,3] (example)",
+                "nameZh": "rows 示例（2+3）", "width": 600, "height": 900,
+                "_kind": "rows",
+                "elements": gen_rows([2, 3], 2, 2)})
+    return out
+
+
+@router.get("/templates/thumbnails")
+async def list_template_thumbnails(scale: float = 0.2):
+    """C-1 thumbnail catalog: one entry per template with
+    {template_id, kind, slots, width, height, thumbnail_url}. The PNG itself
+    is geometry-rendered (slots + corners shapes + slot numbers), cached by
+    content hash, and needs no SwarmUI."""
+    scale = max(_THUMB_SCALES[0], min(_THUMB_SCALES[1], scale))
+    out = []
+    for t in _collect_thumbnail_templates():
+        slots = sum(1 for e in t.get("elements", [])
+                    if e.get("type") == "image-slot")
+        out.append({"template_id": t["id"], "name": t.get("name", ""),
+                    "nameZh": t.get("nameZh", ""), "kind": t["_kind"],
+                    "slots": slots,
+                    "width": t.get("width", 600),
+                    "height": t.get("height", 900),
+                    "thumbnail_url":
+                        f"/api/agent/templates/thumbnails/{t['id']}"
+                        f"?scale={scale}"})
+    return {"thumbnails": out, "scale": scale}
+
+
+@router.get("/templates/thumbnails/{template_id}")
+async def template_thumbnail_png(template_id: str, scale: float = 0.2):
+    """One template's thumbnail PNG (geometry-rendered, disk-cached)."""
+    scale = max(_THUMB_SCALES[0], min(_THUMB_SCALES[1], scale))
+    target = next((t for t in _collect_thumbnail_templates()
+                   if t["id"] == template_id), None)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Template not found")
+    from ..core.config import DATA_DIR
+    from ..render.thumbnails import render_to_cache
+    path = render_to_cache(target, scale, DATA_DIR / "cache" / "thumbnails")
+    return Response(content=path.read_bytes(), media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=86400"})
+
+
 @router.get("/assets/{asset_id}")
 async def get_asset(asset_id: str):
     """Generation-time metadata for one asset (prompt, seed, model, alpha
