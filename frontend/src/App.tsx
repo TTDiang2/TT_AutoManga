@@ -9,6 +9,8 @@ import { ComposerTab } from './components/composer/ComposerTab';
 import { ShowcaseTab } from './components/showcase/ShowcaseTab';
 import { SettingsTab } from './components/settings/SettingsTab';
 import { CharacterTab } from './components/characters/CharacterTab';
+import { OnboardingPanel } from './components/onboarding/OnboardingPanel';
+import { HelpDrawer } from './components/help/HelpDrawer';
 import { useProjectStore } from './store/projectStore';
 import { useTranslation } from './hooks/useTranslation';
 import './styles/globals.css';
@@ -82,19 +84,23 @@ function App() {
         <header className="content-header">
           <div className="content-header-row">
             <h1>{title}</h1>
-            {currentProject && (
-              <button
-                type="button"
-                className="project-name-badge"
-                title={t.showcase.currentProject + ' ' + currentProject.name}
-                onClick={() => setActiveTab('showcase')}
-              >
-                {currentProject.name}
-              </button>
-            )}
+            <div className="flex items-center gap-sm">
+              {currentProject && (
+                <button
+                  type="button"
+                  className="project-name-badge"
+                  title={t.showcase.currentProject + ' ' + currentProject.name}
+                  onClick={() => setActiveTab('showcase')}
+                >
+                  {currentProject.name}
+                </button>
+              )}
+              <HelpDrawer />
+            </div>
           </div>
           <p>{description}</p>
         </header>
+        <OnboardingPanel />
         <div className="content-body animate-fadeIn" key={activeTab}>
           {/* key=activeTab remounts (and resets) the boundary on tab change */}
           <ErrorBoundary key={activeTab}>

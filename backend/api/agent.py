@@ -1497,6 +1497,16 @@ async def upscale_asset(req: UpscaleRequest):
 
 # Local WD14 tagger (optional onnxruntime; no SwarmUI needed) — M1-T1
 
+@router.get("/doctor")
+async def agent_doctor():
+    """Install/upgrade checkup (M2-T4): python, dependencies, fonts, data
+    dirs, SwarmUI/LLM/tagger status — structured report + per-item fix
+    commands. Read-only; the M2-T1 first-run panel consumes this."""
+    from ..doctor import run_doctor
+    return await asyncio.get_event_loop().run_in_executor(
+        None, lambda: run_doctor(probe_network=True, timeout=3.0))
+
+
 @router.get("/tagger/models")
 async def list_tagger_models():
     """WD14 tagger model catalog + per-model resolution status (own data dir

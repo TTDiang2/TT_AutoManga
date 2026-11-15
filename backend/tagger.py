@@ -139,6 +139,29 @@ def _verify(path: Path, expected_sha: str) -> None:
         raise ModelError(f"downloaded model failed SHA-256 verification: {path.name}")
 
 
+_VERIFIED: set = set()   # (model_id, filename) pairs sha-verified this process
+
+
+def _verify_once(model_id: str, model_dir: Path, model: Dict) -> None:
+    """SHA-verify each manifest file the first time a model loads in this
+    process — catches corrupted same-size files in BOTH own and external
+    dirs (external files are only read, never deleted)."""
+    for spec in model["files"]:
+        key = (model_id, spec["name"])
+        if key in _VERIFIED:
+            continue
+        path = model_dir / spec["name"]
+        try:
+            _verify(path, spec["sha256"])
+        except ModelError:
+            if model_dir == MODELS_DIR / model_id:
+                raise   # our own copy is broken: it was deleted, re-download
+            raise ModelError(
+                f"external model file failed SHA-256 verification: {path} — "
+                f"the local copy is corrupted or belongs to a different build")
+        _VERIFIED.add(key)
+
+
 def _model_files(model_id: str) -> Path:
     """Resolve model_id → directory holding model.onnx + selected_tags.csv.
     Order: own data dir (lazy download) → external dirs → error."""
@@ -182,32 +205,66 @@ def _session(model_id: str):
     if not available():
         raise TaggerUnavailable(_install_hint())
     with _LOCK:
-        sess = _SESSIONS.get(model_id)
-        if sess is None:
+        entry = _SESSIONS.get(model_id)
+        if entry is None:
             import onnxruntime as ort
+            model = TAGGER_MODELS[model_id]
             model_dir = _model_files(model_id)
+            _verify_once(model_id, model_dir, model)   # cold-start integrity
             available_providers = ort.get_available_providers()
             preferred = [p for p in ("CUDAExecutionProvider", "DmlExecutionProvider",
                                      "CPUExecutionProvider")
                          if p in available_providers]
-            sess = ort.InferenceSession(
-                str(model_dir / "model.onnx"),
-                providers=preferred or ["CPUExecutionProvider"])
-            _SESSIONS[model_id] = sess
-            logger.info("loaded tagger model %s (providers=%s)",
-                        model_id, sess.get_providers())
-        return sess
+            try:
+                sess = ort.InferenceSession(
+                    str(model_dir / "model.onnx"),
+                    providers=preferred or ["CPUExecutionProvider"])
+            except Exception as e:
+                # InvalidProtobuf/InvalidGraph from a corrupted or wrong
+                # model.onnx — a usable 4xx, not a 500 (review P2)
+                raise ModelError(
+                    f"failed to load tagger model {model_id} from {model_dir}: "
+                    f"{type(e).__name__} — the file is corrupted or not a "
+                    f"WD14 onnx model")
+            labels = _read_labels(model_dir)   # cached INSIDE the session lock
+            _SESSIONS[model_id] = (sess, labels)
+            logger.info("loaded tagger model %s (providers=%s, labels=%d)",
+                        model_id, sess.get_providers(), len(labels))
+            entry = _SESSIONS[model_id]
+        return entry
 
 
-def _load_labels(model_id: str) -> List[Dict]:
-    """CSV label rows in output order: [(name, category), ...]. Cached per
-    model alongside the session."""
-    model_dir = _model_files(model_id)
+def _read_labels(model_dir: Path) -> List[Dict]:
+    """CSV label rows in output order: [{name, category}, ...]. Called once
+    per process inside the session lock (review P2: the docstring used to
+    claim caching that didn't exist)."""
     with open(model_dir / "selected_tags.csv", newline="", encoding="utf-8") as f:
         rows = list(csv.reader(f))
     assert rows[0][:3] == ["tag_id", "name", "category"], \
         f"unexpected tag csv header: {rows[0]}"
     return [{"name": r[1], "category": r[2]} for r in rows[1:]]
+
+
+def _resize_area_axis(arr: "np.ndarray", in_n: int, out_n: int) -> "np.ndarray":
+    """1-D exact area resample along axis 0 — the separable equivalent of
+    cv2 INTER_AREA for shrinking: every output row is the coverage-weighted
+    mean of the input rows it overlaps, with fractional edge weights."""
+    import numpy as np
+    scale = in_n / out_n
+    starts = np.arange(out_n) * scale
+    out = np.zeros((out_n,) + arr.shape[1:], dtype=np.float32)
+    for i in range(out_n):
+        lo, hi = starts[i], starts[i] + scale
+        first, last = int(np.floor(lo)), min(int(np.ceil(hi)), in_n)
+        acc = np.zeros(arr.shape[1:], dtype=np.float32)
+        wsum = 0.0
+        for j in range(first, last):
+            overlap = min(hi, j + 1.0) - max(lo, float(j))
+            if overlap > 0:
+                acc += arr[j].astype(np.float32) * overlap
+                wsum += overlap
+        out[i] = acc / max(wsum, 1e-9)
+    return out
 
 
 def _preprocess(png_bytes: bytes, input_size: int):
@@ -236,13 +293,19 @@ def _preprocess(png_bytes: bytes, input_size: int):
     arr = np.pad(arr, ((pad_t, pad_y - pad_t), (pad_l, pad_x - pad_l), (0, 0)),
                  mode="constant", constant_values=255)
 
-    # BOX (=AREA) when shrinking, LANCZOS when growing (sd-scripts
-    # resize_image's default interpolation rule)
+    # shrink → exact area resample (cv2 INTER_AREA semantics, which
+    # sd-scripts uses; PIL BOX drops fractional edge weights at non-integer
+    # ratios — measured pixel delta 86/255 and prob delta 0.13); grow →
+    # LANCZOS (both PIL paths in sd-scripts)
     h, w = arr.shape[:2]
-    resample = (Image.Resampling.BOX if (w >= input_size and h >= input_size)
-                else Image.Resampling.LANCZOS)
-    pil = Image.fromarray(arr).resize((input_size, input_size), resample)
-    out = np.asarray(pil).astype("float32")
+    if w >= input_size and h >= input_size:
+        out = _resize_area_axis(arr, h, input_size)
+        out = _resize_area_axis(out.transpose(1, 0, 2), w, input_size).transpose(1, 0, 2)
+        out = out.astype("float32")
+    else:
+        pil = Image.fromarray(arr).resize((input_size, input_size),
+                                          Image.Resampling.LANCZOS)
+        out = np.asarray(pil).astype("float32")
     return out[None, ...]                                # 1xHxWxC (NHWC)
 
 
@@ -256,11 +319,19 @@ def tag_image(png_bytes: bytes, model_id: str = "wd-convnext-v3",
     model = TAGGER_MODELS.get(model_id)
     if not model:
         raise ModelError(f"unknown tagger model: {model_id}")
-    labels = _load_labels(model_id)
-    sess = _session(model_id)
+    sess, labels = _session(model_id)
 
     blob = _preprocess(png_bytes, model["input_size"])
-    probs = sess.run(None, {sess.get_inputs()[0].name: blob})[0][0]
+    try:
+        probs = sess.run(None, {sess.get_inputs()[0].name: blob})[0][0]
+    except Exception as e:
+        raise ModelError(f"inference failed for {model_id}: {type(e).__name__}")
+    if len(labels) != len(probs):
+        # mismatched csv/model pairing would silently truncate or shift tags
+        raise ModelError(
+            f"label/probability count mismatch for {model_id}: "
+            f"{len(labels)} labels vs {len(probs)} outputs — the csv and "
+            f"model.onnx do not belong to the same build")
 
     general: List[Dict] = []
     character: List[Dict] = []

@@ -81,6 +81,10 @@ class TaggerConfig(BaseModel):
     model_dirs: list[str] = [
         r"D:\AI\kohya_ss-26.0.0\kohya_ss-26.0.0\wd14_tagger_model",
     ]
+    # RESERVED extension point (M2-T3): future third-party tagging providers
+    # will be described here. Intentionally uninterpreted today — no adapter
+    # is implemented until a real provider exists (E 节红线 7).
+    providers: list = []
 
 
 class AppSettings(BaseModel):

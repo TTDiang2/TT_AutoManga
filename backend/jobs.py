@@ -1,13 +1,23 @@
 """In-process async job table for batch generation.
 
-Jobs live in memory only (lost on restart); generation is idempotent so the
-agent can simply re-submit. See design doc §D6.
+Jobs live in memory (lost on restart); generation is idempotent so the
+agent can simply re-submit. Terminal snapshots are appended to a JSONL
+history file (M2-T3) and restored read-only on startup — the history is
+INSPECTABLE after a restart but never resumable: retry/cancel answer 404,
+re-submit instead. See design doc §D6.
 """
 import asyncio
+import json
+import logging
 import time
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
+
+from .core.config import DATA_DIR
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -42,6 +52,60 @@ _semaphores: Dict[str, asyncio.Semaphore] = {}
 # terminal jobs) so a long-running server doesn't grow without end
 _MAX_JOBS = 32
 
+# --- M2-T3 history persistence: JSONL of terminal snapshots -------------
+_HISTORY_FILE = DATA_DIR / "jobs" / "history.jsonl"
+_HISTORY_LIMIT = 200          # restored snapshots kept in memory
+_ROTATE_BYTES = 5 * 1024 * 1024
+_RESTORED: Dict[str, Dict[str, Any]] = {}   # job_id -> snapshot (read-only)
+
+
+def _load_history() -> None:
+    """Startup restore: last N terminal snapshots, READ-ONLY (inspectable,
+    never resumable)."""
+    if not _HISTORY_FILE.exists():
+        return
+    try:
+        lines = _HISTORY_FILE.read_text(encoding="utf-8").strip().splitlines()
+        for line in lines[-_HISTORY_LIMIT:]:
+            try:
+                snap = json.loads(line)
+                _RESTORED[snap.get("job_id", "")] = snap
+            except (json.JSONDecodeError, KeyError):
+                continue
+        if _RESTORED:
+            logger.info("restored %d terminal job snapshot(s) from history",
+                        len(_RESTORED))
+    except OSError as e:
+        logger.warning("job history unreadable: %s", e)
+
+
+def _rotate_history() -> None:
+    try:
+        if _HISTORY_FILE.exists() and _HISTORY_FILE.stat().st_size > _ROTATE_BYTES:
+            lines = _HISTORY_FILE.read_text(encoding="utf-8").strip().splitlines()
+            _HISTORY_FILE.write_text(
+                "\n".join(lines[-_HISTORY_LIMIT:]) + "\n", encoding="utf-8")
+    except OSError as e:
+        logger.warning("job history rotation skipped: %s", e)
+
+
+def _persist_snapshot(job: Job) -> None:
+    try:
+        _HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
+        snap = job_snapshot(job.id)
+        if not snap:
+            return
+        snap["persisted_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        with open(_HISTORY_FILE, "a", encoding="utf-8") as f:
+            f.write(json.dumps(snap, ensure_ascii=False) + "\n")
+        _RESTORED[snap["job_id"]] = snap
+        _rotate_history()
+    except OSError as e:
+        logger.warning("job history write skipped: %s", e)
+
+
+_load_history()
+
 
 def create_job(payloads: List[Dict[str, Any]], concurrency: int = 1) -> Job:
     job = Job(id=uuid.uuid4().hex, total=len(payloads),
@@ -71,6 +135,11 @@ def _evict_old_jobs() -> None:
 def job_snapshot(job_id: str) -> Optional[Dict[str, Any]]:
     job = _jobs.get(job_id)
     if not job:
+        restored = _RESTORED.get(job_id)
+        if restored:
+            out = dict(restored)
+            out["restored"] = True   # inspectable history, NOT resumable
+            return out
         return None
     done = sum(1 for i in job.items if i.status in ("done", "error"))
     if job.total == 0 or (done == job.total and job.total > 0):
@@ -172,3 +241,4 @@ async def _run_items(job: Job, items: List[JobItem]) -> None:
     if all(i.status in ("done", "error", "cancelled") for i in job.items):
         job.status = "cancelled" if any(i.status == "cancelled"
                                         for i in job.items) else "done"
+        _persist_snapshot(job)   # M2-T3: terminal snapshots land in the JSONL

@@ -93,7 +93,7 @@ async def extract_appearance(character_id: str, req: ExtractAppearanceRequest):
     endpoint; a text-only endpoint errors with a pointer to wd14).
     Draft-confirm: with apply=false (default) nothing is written; the
     response carries the draft + raw evidence for review."""
-    from ..core.config import settings, is_masked_api_key
+    from ..core.config import settings
     from ..core.openai_client import client as llm
     from ..tagger import (ModelError, TaggerUnavailable, available,
                           _install_hint)
@@ -117,6 +117,7 @@ async def extract_appearance(character_id: str, req: ExtractAppearanceRequest):
                             detail="image must be an asset URL or data: URL")
 
     if provider == "wd14":
+        import httpx as _httpx
         if not available():
             raise HTTPException(status_code=503, detail=_install_hint())
         from ..tagger import tag_image
@@ -128,6 +129,9 @@ async def extract_appearance(character_id: str, req: ExtractAppearanceRequest):
             raise HTTPException(status_code=503, detail=str(e))
         except ModelError as e:
             raise HTTPException(status_code=400, detail=str(e))
+        except _httpx.HTTPError as e:
+            raise HTTPException(status_code=502,
+                                detail=f"model download failed: {e}")
         except (ValueError, OSError) as e:
             raise HTTPException(status_code=400, detail=f"invalid image: {e}")
         from ..appearance import draft_from_tags
@@ -140,6 +144,7 @@ async def extract_appearance(character_id: str, req: ExtractAppearanceRequest):
             "applied": False,
         }
     else:   # llm
+        import httpx as _httpx
         llm.reload_from_settings()
         if not llm.api_key:
             raise HTTPException(
@@ -148,11 +153,18 @@ async def extract_appearance(character_id: str, req: ExtractAppearanceRequest):
                        "the wd14 provider (no external service needed)")
         result = await llm.vision_appearance(dataurl)
         if result.get("error"):
-            raise HTTPException(
-                status_code=502,
-                detail=f"vision call failed: {result['error']} — if this "
-                       f"endpoint does not support vision, use the wd14 "
-                       f"provider")
+            msg = str(result["error"])
+            if llm.api_key and llm.api_key in msg:
+                msg = msg.replace(llm.api_key, "****")
+            # 401/quota are NOT "no vision" — only format rejections are
+            lowered = msg.lower()
+            if "401" in lowered or "quota" in lowered or "auth" in lowered:
+                hint = "check the api_key/quota in Settings"
+            else:
+                hint = ("if this endpoint does not support vision, use the "
+                        "wd14 provider")
+            raise HTTPException(status_code=502,
+                                detail=f"vision call failed: {msg} — {hint}")
         from ..appearance import draft_from_vision
         result = {
             "provider_used": "llm",
@@ -163,9 +175,22 @@ async def extract_appearance(character_id: str, req: ExtractAppearanceRequest):
         }
 
     if req.apply:
+        # red line 4: an empty draft must NEVER overwrite a handwritten
+        # appearance (high threshold → 0 tags, or a hallucination-guard LLM
+        # reply) — reject instead (review P1)
+        if not (result.get("appearance_draft") or "").strip():
+            raise HTTPException(
+                status_code=400,
+                detail="extracted draft is empty — refusing to overwrite the "
+                       "stored appearance; adjust the threshold/provider and "
+                       "re-extract, or edit the appearance manually")
         character["appearance"] = result["appearance_draft"]
         if result.get("reference_tags"):
             character["reference_tags"] = result["reference_tags"]
+        else:
+            # switching providers (e.g. wd14 → llm) invalidates the cached
+            # tag evidence — QC would compare against stale tags
+            character.pop("reference_tags", None)
         character["updatedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         _save_characters(characters)
         result["applied"] = True

@@ -803,3 +803,68 @@ body {
 .qc-missing {
   color: var(--text-muted, #888);
 }
+
+
+/* ---------- M2-T1 onboarding panel ---------- */
+.onboarding-panel {
+  margin: var(--space-sm, 8px) var(--space-lg, 24px) 0;
+  padding: 10px 14px;
+  border: 1px solid #b37200;
+  border-radius: var(--radius-md, 8px);
+  background: color-mix(in srgb, #f5b301 8%, var(--bg-secondary, #fafafa));
+}
+.onboarding-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.onboarding-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+
+/* ---------- M2-T2 help drawer ---------- */
+.help-btn {
+  background: none;
+  border: 1px solid var(--border-default, #ddd);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-secondary, #555);
+}
+.help-btn:hover {
+  color: var(--accent-primary, #3b82f6);
+  border-color: var(--accent-primary, #3b82f6);
+}
+.help-drawer {
+  width: min(560px, 92vw);
+}
+.help-section {
+  margin-bottom: 14px;
+}
+.help-section-title {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.help-section ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-secondary, #555);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}

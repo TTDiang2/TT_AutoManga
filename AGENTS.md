@@ -371,7 +371,8 @@ after a generation batch and regenerate the flagged panels.
 
 `python -m backend.agent_cli --help` — subcommands:
 `health, projects, new, panels, set-panels, gen (--dry-run), batch, job,
-job-cancel, job-retry, variants, pages, rebuild, element, preview, export`.
+job-cancel, job-retry, variants, pages, rebuild, element, preview, export,
+doctor, tagger-models, extract-appearance (--apply)`.
 Each maps 1:1 to the API path documented above
 (`preview` writes a PNG file; `gen`/`batch` talk to SwarmUI).
 

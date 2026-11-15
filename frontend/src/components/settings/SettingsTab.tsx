@@ -138,7 +138,7 @@ export function SettingsTab() {
       } else {
         // vision_available: true/false/null(unknown) — a failed probe is a
         // normal result, shown honestly (M1-T3)
-        setVisionStatus(data.vision_available === true);
+        setVisionStatus(data.vision_available === true ? true : data.vision_available === false ? false : null);
         if (data.vision_available !== true && data.error) {
           setLLMError(data.error);
         }

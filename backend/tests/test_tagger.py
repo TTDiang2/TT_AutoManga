@@ -80,16 +80,17 @@ def _fake_labels(tmp_path, monkeypatch, n_general=3, n_character=2):
     return ext
 
 
-def _install_fake_session(monkeypatch, n_labels, probs=None):
+def _install_fake_session(monkeypatch, probs=None):
     import backend.tagger as tagger_mod
     if probs is None:
         # rating(4) + general + character probabilities
         probs = [0.1, 0.2, 0.3, 0.4] + [0.9, 0.5, 0.1] + [0.8, 0.6]
     sess = FakeSession(probs)
-    monkeypatch.setattr(tagger_mod, "_SESSIONS", {"wd-convnext-v3": sess})
+    labels = tagger_mod._read_labels(_fake_dir_ok())
+    # _session returns (session, labels) since the rework
+    monkeypatch.setattr(tagger_mod, "_SESSIONS",
+                        {"wd-convnext-v3": (sess, labels)})
     monkeypatch.setattr(tagger_mod, "available", lambda: True)
-    monkeypatch.setattr(tagger_mod, "_model_files",
-                        lambda mid: Path("/fake") if False else _fake_dir_ok())
     return sess
 
 
@@ -156,7 +157,7 @@ class TestTaggerEngine:
 
     def test_tag_image_output_structure(self, tmp_path, monkeypatch):
         _fake_labels(tmp_path, monkeypatch)
-        _install_fake_session(monkeypatch, 7)
+        _install_fake_session(monkeypatch)
         import backend.tagger as tagger_mod
         result = tagger_mod.tag_image(_png(), "wd-convnext-v3")
         assert result["model"] == "wd-convnext-v3"
@@ -167,7 +168,7 @@ class TestTaggerEngine:
 
     def test_thresholds_filter(self, tmp_path, monkeypatch):
         _fake_labels(tmp_path, monkeypatch)
-        _install_fake_session(monkeypatch, 7)
+        _install_fake_session(monkeypatch)
         import backend.tagger as tagger_mod
         result = tagger_mod.tag_image(_png(), "wd-convnext-v3",
                                       general_threshold=0.6,
@@ -195,7 +196,7 @@ class TestTaggerEngine:
 
     def test_list_models_status(self, tmp_path, monkeypatch):
         _fake_labels(tmp_path, monkeypatch)
-        _install_fake_session(monkeypatch, 7)
+        _install_fake_session(monkeypatch)
         import backend.tagger as tagger_mod
         out = tagger_mod.list_models()
         assert out["available"] is True
@@ -204,10 +205,18 @@ class TestTaggerEngine:
         other = next(m for m in out["models"] if m["id"] == "wd-convnextv2-v2")
         assert other["status"] == "downloadable" and other["source"] == "none"
 
-    @pytest.mark.skipif(
-        not Path("D:/AI/kohya_ss-26.0.0/kohya_ss-26.0.0/wd14_tagger_model/"
-                 "SmilingWolf_wd-convnext-tagger-v3/model.onnx").exists(),
-        reason="local kohya WD14 model not present")
+    def _real_model_ready() -> bool:
+        try:
+            from backend.tagger import available
+            if not available():
+                return False
+        except Exception:
+            return False
+        return Path("D:/AI/kohya_ss-26.0.0/kohya_ss-26.0.0/wd14_tagger_model/"
+                    "SmilingWolf_wd-convnext-tagger-v3/model.onnx").exists()
+
+    @pytest.mark.skipif(not _real_model_ready(),
+                        reason="local kohya WD14 model or onnxruntime not present")
     def test_real_model_smoke(self):
         """真模型冒烟：本地 kohya 文件只读引用，单图 CPU 推理出 tag。"""
         from backend.tagger import tag_image, list_models
@@ -235,7 +244,7 @@ class TestExtractAppearance:
         tc = client
         cid = self._mk_char(tc)
         _fake_labels(tmp_path, monkeypatch)
-        _install_fake_session(monkeypatch, 7)
+        _install_fake_session(monkeypatch)
 
         # default: draft only — nothing written
         r = tc.post("/api/characters/char_1/extract-appearance", json={
@@ -421,7 +430,7 @@ class TestConsistencyQC:
         """panel 图 tags 与 reference_tags 的 Jaccard + 缺失列表（发色/瞳色优先）。"""
         tc = client
         _fake_labels(tmp_path, monkeypatch)
-        _install_fake_session(monkeypatch, 7)
+        _install_fake_session(monkeypatch)
         # override probs: make the panel tags a DIFFERENT set than reference
         # (session returns fixed probs → tags g0,g1 + c0,c1)
         import backend.api.characters as chars_mod
@@ -459,7 +468,7 @@ class TestConsistencyQC:
         """红线 5：QC 绝不改 project JSON 与资产。"""
         tc = client
         _fake_labels(tmp_path, monkeypatch)
-        _install_fake_session(monkeypatch, 7)
+        _install_fake_session(monkeypatch)
         img = _register_panel_asset(tc, "p1")
         pid_r = tc.post("/api/agent/projects", json={
             "name": "qc2", "panels": [{"scene": "s", "characters": ["Xue"],
@@ -487,7 +496,7 @@ class TestCharacterTabQCFlow:
                                                       monkeypatch):
         tc = client
         _fake_labels(tmp_path, monkeypatch)
-        _install_fake_session(monkeypatch, 7)
+        _install_fake_session(monkeypatch)
         # prompting's global-library path is bound at import time to the real
         # data/ dir — repoint it at the isolated file or injection reads the
         # user's actual character library (test isolation bug)

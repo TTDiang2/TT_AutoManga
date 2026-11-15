@@ -109,7 +109,7 @@ function SortablePanel({ panel, index, onUpdate, onDelete }: {
       ) : (
         <div className="panel-content">
           <div className="scene-text">
-            <strong>Scene:</strong> {panel.scene || 'No description'}
+            <strong>{t.storyboard.sceneLabel || 'Scene'}:</strong> {panel.scene || (t.storyboard.noDescription || 'No description')}
           </div>
           {panel.dialogue && (
             <div className="dialogue-text">
@@ -290,7 +290,7 @@ export function StoryboardTab() {
 
       <div className="panels-section mt-lg">
         <div className="flex items-center justify-between mb-md">
-          <h2>Storyboard Panels ({panels.length})</h2>
+          <h2>{t.storyboard.panels} ({panels.length})</h2>
           <button className="btn btn-secondary" onClick={handleAddPanel}>
             <FiPlus size={16} /> {t.storyboard.addPanel}
           </button>

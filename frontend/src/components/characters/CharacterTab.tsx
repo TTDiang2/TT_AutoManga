@@ -107,7 +107,7 @@ export function CharacterTab() {
   };
 
   const handleDelete = (id: string) => {
-    if (!confirm('Delete this character?')) return;
+    if (!confirm(t.characters.confirmDelete || 'Delete this character?')) return;
     removeCharacter(id);
     if (selectedCharId === id) setSelectedCharId(null);
   };

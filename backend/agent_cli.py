@@ -125,6 +125,8 @@ def main(argv=None):
     sp.add_argument("--scale", type=float, default=2.0)
     sp.add_argument("-o", "--out", default="preview.png")
 
+    sub.add_parser("doctor")
+
     sp = sub.add_parser("tagger-models")
 
     sp = sub.add_parser("extract-appearance")
@@ -195,6 +197,8 @@ def main(argv=None):
         with open(args.out, "wb") as f:
             f.write(data)
         print(f"saved {args.out} ({len(data)} bytes)")
+    elif args.cmd == "doctor":
+        _print(_request("GET", "/api/agent/doctor"))
     elif args.cmd == "tagger-models":
         _print(_request("GET", "/api/agent/tagger/models"))
     elif args.cmd == "extract-appearance":

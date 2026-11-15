@@ -12,6 +12,15 @@ from typing import Any, Dict, List, Optional
 # no appearance information.
 RATING_TAGS_EXCLUDED = {"general", "sensitive", "questionable", "explicit"}
 
+# plan E-5: "rating/explicit tags default OUT of prompt blocks" — the rating
+# HEADS alone don't cover explicit danbooru GENERAL tags (nude, nipples...)
+# which would otherwise be injected into every panel of that character.
+NSFW_GENERAL_EXCLUDED = {
+    "nude", "naked", "nsfw", "topless", "bottomless", "nipples", "penis",
+    "vagina", "cum", "sex", "pussy", "bondage", "fellatio", "censored",
+    "mosaic censoring", "pregnant", "underboob", "areolae",
+}
+
 MAX_DRAFT_TAGS = 30
 
 VISION_APPEARANCE_SYSTEM = (
@@ -29,7 +38,8 @@ VISION_APPEARANCE_SYSTEM = (
 def draft_from_tags(tags_result: Dict[str, Any],
                     general_threshold: Optional[float] = None,
                     max_tags: int = MAX_DRAFT_TAGS,
-                    exclude_rating: bool = True) -> Dict[str, Any]:
+                    exclude_rating: bool = True,
+                    exclude_nsfw: bool = True) -> Dict[str, Any]:
     """WD14 tag_image() output → {draft, reference_tags}.
 
     draft: danbooru tag string (score-sorted, rating stripped, top-N) —
@@ -48,6 +58,12 @@ def draft_from_tags(tags_result: Dict[str, Any],
         # tag-format prompts
         return tag.strip()
 
+    if exclude_rating:
+        general = [t for t in general
+                   if t["tag"].lower() not in RATING_TAGS_EXCLUDED]
+    if exclude_nsfw:
+        general = [t for t in general
+                   if t["tag"].lower() not in NSFW_GENERAL_EXCLUDED]
     ref_tags = [_clean(t["tag"]) for t in general[:MAX_DRAFT_TAGS]]
     parts = [_clean(c["tag"]) for c in character[:5]] + ref_tags
     if exclude_rating:
@@ -70,6 +86,14 @@ def draft_from_vision(text: str) -> str:
         if cleaned.lower().startswith("markdown"):
             cleaned = cleaned[len("markdown"):]
         cleaned = cleaned.strip()
+    cleaned = cleaned.strip('"').strip()
+    cleaned = (cleaned.replace("“", '"').replace("”", '"')
+               .replace("‘", "'").replace("’", "'"))
+    # strip common LLM lead-ins ("Here is the description: ...") — the
+    # system prompt forbids them but compliance is not guaranteed
+    import re as _re
+    cleaned = _re.sub(
+        r"^(here(?:'s| is)[^:]{0,40}:\s*)", "", cleaned, flags=_re.I)
     cleaned = cleaned.strip('"').strip()
     cleaned = " ".join(cleaned.split())   # collapse whitespace/newlines
     return cleaned

@@ -51,6 +51,7 @@ class DefaultSettingsUpdate(BaseModel):
 class TaggerConfigUpdate(BaseModel):
     default_provider: Optional[str] = None
     model_dirs: Optional[List[str]] = None
+    providers: Optional[List[Dict[str, Any]]] = None   # reserved extension point
 
 
 class FullSettingsUpdate(BaseModel):
@@ -62,12 +63,26 @@ class FullSettingsUpdate(BaseModel):
 
 
 @router.get("/")
-async def get_settings():
+async def get_settings(brief: bool = False):
+    """Full settings (the UI echo round-trips them). `?brief=1` omits the
+    bulky fields (system prompts + presets, ~15 KB) for callers that only
+    need configuration facts — e.g. status panels and agents."""
     # The API key is a secret: the GET response only ever carries a masked
     # form. Clients that save settings back unchanged echo the mask, which
     # update_settings recognizes and ignores.
     api = config.settings.api.model_dump()
     api["api_key"] = config.mask_api_key(api["api_key"])
+    if brief:
+        api = {k: v for k, v in api.items()
+               if k not in ("storyboard_system_prompt", "prompt_system_prompt",
+                            "tags_system_prompt", "storyboardPresets",
+                            "promptPresets")}
+        swarmui = {k: v for k, v in config.settings.swarmui.model_dump().items()
+                   if k != "presets"}
+        return {"api": api, "swarmui": swarmui,
+                "defaults": config.settings.defaults.model_dump(),
+                "tagger": config.settings.tagger.model_dump(),
+                "language": config.settings.language}
     return {
         "api": api,
         "swarmui": config.settings.swarmui.model_dump(),
@@ -147,9 +162,16 @@ async def update_settings(update: FullSettingsUpdate):
 
         if update.tagger:
             if update.tagger.default_provider is not None:
-                config.settings.tagger.default_provider = update.tagger.default_provider
+                # a typo here would silently push "auto" onto the llm path
+                # (review P2): validate and fall back
+                if update.tagger.default_provider in ("wd14", "llm"):
+                    config.settings.tagger.default_provider = update.tagger.default_provider
+                else:
+                    config.settings.tagger.default_provider = "wd14"
             if update.tagger.model_dirs is not None:
                 config.settings.tagger.model_dirs = update.tagger.model_dirs
+            if update.tagger.providers is not None:
+                config.settings.tagger.providers = update.tagger.providers
         
         if update.language is not None:
             config.settings.language = update.language
