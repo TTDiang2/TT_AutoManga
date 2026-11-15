@@ -19,6 +19,12 @@ class GenerateRequest(BaseModel):
 
 @router.post("/generate")
 async def generate_storyboard(req: GenerateRequest):
+    """UI-path storyboard. NOTE (intentional error-semantics asymmetry):
+    this endpoint returns HTTP 200 with ``{"panels": [], "error": ...}``
+    when the LLM fails (handled inside generate_storyboard), while the
+    agent path POST /api/agent/storyboard raises HTTP 502. Both frontends
+    already match their own path's semantics; do not "fix" one side
+    without updating the other (P1-9, audit 2026-11-15)."""
     if not req.text.strip():
         raise HTTPException(status_code=400, detail="Text cannot be empty")
     

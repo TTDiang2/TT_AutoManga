@@ -95,7 +95,9 @@ _tool(mcp_tools.patch_panel, name="patch_panel",
 _tool(mcp_tools.set_project_settings, name="set_project_settings",
       desc="Set project style profile (appended to every prompt), character "
            "prompt blocks for consistent characters, and a free-text story "
-           "bible for cross-chapter continuity.")
+           "bible for cross-chapter continuity (injected into storyboard/"
+           "enhance LLM stages; bible_append=true appends instead of "
+           "overwriting).")
 
 # ---- generation ----
 _tool(mcp_tools.get_generation_settings, name="get_generation_settings",

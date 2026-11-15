@@ -87,12 +87,15 @@ async def set_project_settings(
         project_id: str, style: Optional[str] = None,
         characters: Optional[List[Dict[str, str]]] = None,
         locations: Optional[List[Dict[str, str]]] = None,
-        bible: Optional[str] = None) -> Dict[str, Any]:
+        bible: Optional[str] = None,
+        bible_append: bool = False) -> Dict[str, Any]:
     """Style profile (appended to every prompt), character prompt blocks
     ([{name, prompt_block}], injected when a panel lists that character), a
     location library (injected when a panel names that location via its
     `location` field), and a free-text story bible for cross-chapter
-    continuity."""
+    continuity (injected into storyboard/enhance LLM stages). Pass
+    bible_append=true to append the new bible to the existing text instead
+    of overwriting it (cross-chapter continuation)."""
     body: Dict[str, Any] = {}
     if style is not None:
         body["style"] = style
@@ -102,6 +105,7 @@ async def set_project_settings(
         body["locations"] = locations
     if bible is not None:
         body["bible"] = bible
+        body["bible_append"] = bible_append
     return await _call("PUT", f"/api/agent/projects/{project_id}/settings",
                        json=body)
 

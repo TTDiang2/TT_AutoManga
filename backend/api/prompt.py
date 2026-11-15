@@ -4,6 +4,8 @@ from typing import List, Optional
 import logging
 from ..core.openai_client import client
 from ..core.config import is_masked_api_key
+from ..prompting import bible_text
+from ..storage.manager import storage, InvalidProjectIdError
 
 router = APIRouter(prefix="/api/prompt", tags=["prompt"])
 
@@ -16,6 +18,7 @@ class EnhanceRequest(BaseModel):
     endpoint: Optional[str] = None
     api_key: Optional[str] = None
     model: Optional[str] = None
+    project_id: Optional[str] = None   # include the project bible for continuity
 
 
 class BatchEnhanceRequest(BaseModel):
@@ -24,6 +27,19 @@ class BatchEnhanceRequest(BaseModel):
     endpoint: Optional[str] = None
     api_key: Optional[str] = None
     model: Optional[str] = None
+    project_id: Optional[str] = None
+
+
+def _project_bible(project_id: Optional[str]) -> Optional[str]:
+    """Bible text for LLM-stage injection (None when no project/no bible)."""
+    if not project_id:
+        return None
+    try:
+        project = storage.load_project(project_id)
+    except InvalidProjectIdError:
+        return None
+    bible = bible_text(project or {})
+    return bible or None
 
 
 @router.post("/enhance")
@@ -51,7 +67,9 @@ async def enhance_prompt(req: EnhanceRequest):
     )
     
     try:
-        result = await client.enhance_prompt(req.scene_description, req.mode)
+        result = await client.enhance_prompt(
+            req.scene_description, req.mode,
+            bible=_project_bible(req.project_id))
         logger.info(
             "prompt/enhance OK mode=%s out_len=%d",
             req.mode,
@@ -88,9 +106,10 @@ async def batch_enhance_prompts(req: BatchEnhanceRequest):
     )
     
     results = []
+    bible = _project_bible(req.project_id)
     for scene in req.scenes:
         try:
-            result = await client.enhance_prompt(scene, req.mode)
+            result = await client.enhance_prompt(scene, req.mode, bible=bible)
             results.append(result)
         except Exception as e:
             logger.exception("prompt/batch-enhance item failed: %s", e)

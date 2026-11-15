@@ -57,6 +57,23 @@ def style_suffix(project: Dict[str, Any]) -> str:
     return ((project.get("settings") or {}).get("style") or "").strip()
 
 
+def bible_text(project: Dict[str, Any]) -> str:
+    """Raw story-bible text ("" when absent). For LLM stages only — never
+    inject this prose into danbooru tag streams (it would pollute them)."""
+    return ((project.get("settings") or {}).get("bible") or "").strip()
+
+
+def bible_system_suffix(bible: str) -> str:
+    """Bible formatted as a system-prompt suffix for LLM stages
+    (storyboard generation, prompt enhance). Empty string when no bible."""
+    bible = (bible or "").strip()
+    if not bible:
+        return ""
+    return (f"\n\n---\n\nSTORY BIBLE (established worldview, recap of earlier "
+            f"chapters, named locations/props — keep continuity with it; do "
+            f"not contradict it):\n{bible}")
+
+
 def resolve_locations(project: Dict[str, Any]) -> Dict[str, str]:
     """Project-scoped location library: ``settings.locations =
     [{name, prompt_block}]`` → {lowercase name -> prompt block}."""

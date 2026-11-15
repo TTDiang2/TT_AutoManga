@@ -152,8 +152,12 @@ curl -s -X PUT $BASE/api/agent/settings -H 'Content-Type: application/json' \
 #    the global Characters library). Inspect with GET .../characters.
 #    `locations` is the same mechanism for recurring places (a panel opts in
 #    via its `location` field); `bible` is a free-text story bible (worldview,
-#    recap, established locations/props) — persisted with the project for
-#    cross-chapter continuity; read it back via GET .../projects/$PID.
+#    recap, established locations/props) — persisted with the project and
+#    injected into the LLM stages (storyboard generation, prompt enhance) for
+#    cross-chapter continuity; it is NEVER spliced into image tag prompts.
+#    Pass "bible_append": true to append to the existing bible instead of
+#    overwriting (dedup is the caller's job); read it back via
+#    GET .../projects/$PID.
 curl -s -X PUT $BASE/api/agent/projects/$PID/settings -H 'Content-Type: application/json' \
   -d '{"style":"chinese ink painting style, muted colors",
        "characters":[{"name":"Yuki","prompt_block":"1girl, white hair, blue eyes, blue kimono"}],
@@ -320,9 +324,12 @@ preview, export`. Each maps 1:1 to the API path documented above
 
 If you don't want to write panels yourself, `POST /api/agent/storyboard`
 `{project_id, text, detail_level 1-5, replace}` runs the configured
-OpenAI-compatible LLM and stores the resulting panels. You lose creative
-control over scene wording — most agents should write panels directly
-(step 2 of the golden path) and skip this.
+OpenAI-compatible LLM and stores the resulting panels. The project bible
+(see step 4) is injected into the storyboard system prompt, so the LLM
+keeps continuity with earlier chapters. With `replace: false` the new
+panels are appended (ids renumbered to avoid collisions with the kept
+panels). You lose creative control over scene wording — most agents
+should write panels directly (step 2 of the golden path) and skip this.
 
 ## 10. Making a comic a stranger can READ (craft rules)
 

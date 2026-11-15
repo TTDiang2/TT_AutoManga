@@ -99,7 +99,8 @@ class OpenAIClient:
         
         return response.json()
 
-    async def generate_storyboard(self, text: str, detail_level: int) -> Dict[str, Any]:
+    async def generate_storyboard(self, text: str, detail_level: int,
+                                  bible: Optional[str] = None) -> Dict[str, Any]:
         detail_prompts = {
             1: "Provide a very abstract summary with only 1-2 key scenes.",
             2: "Provide a brief summary with 3-4 main scenes.",
@@ -107,7 +108,7 @@ class OpenAIClient:
             4: "Provide a detailed breakdown with 7-8 scenes including character interactions.",
             5: "Provide a highly detailed breakdown with 10+ scenes, including specific actions, emotions, and dialogues."
         }
-        
+
         prompt = f"""{detail_prompts.get(detail_level, detail_prompts[3])}
 
 Return ONLY a JSON array with this exact structure (no other text):
@@ -119,11 +120,13 @@ Return ONLY a JSON array with this exact structure (no other text):
 Novel text:
 {text}
 """
-        
+
         messages = [{"role": "user", "content": prompt}]
-        
+
+        from ..prompting import bible_system_suffix
+        system = self.storyboard_system_prompt + bible_system_suffix(bible)
         try:
-            result = await self.chat_completion(messages, system_prompt=self.storyboard_system_prompt)
+            result = await self.chat_completion(messages, system_prompt=system)
             
             content = result["choices"][0]["message"]["content"]
             import json
@@ -139,7 +142,8 @@ Novel text:
         except Exception as e:
             return {"panels": [], "error": str(e)}
 
-    async def enhance_prompt(self, scene_description: str, mode: str) -> Dict[str, Any]:
+    async def enhance_prompt(self, scene_description: str, mode: str,
+                             bible: Optional[str] = None) -> Dict[str, Any]:
         if mode == "turbo":
             system = self.prompt_system_prompt
             prompt_text = f"""Enhance this scene description for AI image generation. Make it more vivid and detailed while maintaining the core elements.
@@ -154,9 +158,11 @@ Return ONLY the enhanced prompt (no other text):"""
 Scene: {scene_description}
 
 Return ONLY the tags (no other text):"""
-        
+
         messages = [{"role": "user", "content": prompt_text}]
-        
+
+        from ..prompting import bible_system_suffix
+        system = system + bible_system_suffix(bible)
         try:
             result = await self.chat_completion(messages, temperature=0.8, system_prompt=system)
             

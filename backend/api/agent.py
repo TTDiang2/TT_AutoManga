@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from PIL import Image
 
 from ..assembly import build_page
+from ..prompting import bible_text
 from ..core.config import settings, is_masked_api_key
 from ..core.openai_client import client as llm_client
 from ..core.swarmui_client import swarm_client
@@ -56,9 +57,11 @@ class CreateProjectRequest(BaseModel):
     panels: List[Dict[str, Any]] = []
 
 
-def _ensure_panel_ids(panels: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Fill missing ids as panel_1..panel_n; never collide within the batch."""
-    used = {p.get("id") for p in panels if p.get("id")}
+def _ensure_panel_ids(panels: List[Dict[str, Any]],
+                      reserved: Any = ()) -> List[Dict[str, Any]]:
+    """Fill missing ids as panel_1..panel_n; never collide within the batch
+    or with ``reserved`` ids (e.g. existing panels when appending)."""
+    used = {p.get("id") for p in panels if p.get("id")} | set(reserved)
     n = 0
     for p in panels:
         if not p.get("id"):
@@ -204,7 +207,9 @@ async def agent_storyboard(req: StoryboardRequest):
     if req.model:
         llm_client.update_config(model=req.model)
 
-    result = await llm_client.generate_storyboard(req.text, req.detail_level)
+    result = await llm_client.generate_storyboard(
+        req.text, req.detail_level,
+        bible=bible_text(project))
     if result.get("error"):
         raise HTTPException(status_code=502,
                             detail=f"LLM: {result['error']}")
@@ -213,6 +218,14 @@ async def agent_storyboard(req: StoryboardRequest):
         raise HTTPException(status_code=502, detail="LLM returned no panels")
 
     if not req.replace:
+        # Append mode: the LLM echoes ids like panel_1..n straight from the
+        # system-prompt template, which collide with the panels being kept.
+        # Strip incoming ids and renumber against the existing set — these
+        # are new panels, their ids carry no cross-references yet.
+        for p in panels:
+            p.pop("id", None)
+        _ensure_panel_ids(panels, reserved={
+            p.get("id") for p in project.get("panels", []) if p.get("id")})
         for p in project.get("panels", []):
             panels.append(p)
     _ensure_panel_ids(panels)
@@ -658,6 +671,9 @@ class ProjectSettingsUpdate(BaseModel):
     bible: Optional[str] = None   # free-text story bible: worldview, recap,
                                   # established locations/props — for the
                                   # agent's own continuity across chapters
+    bible_append: bool = False    # append bible to the existing text instead
+                                  # of overwriting (cross-chapter continuation;
+                                  # dedup of repeated content is the caller's job)
 
 
 @router.put("/projects/{project_id}/settings")
@@ -670,7 +686,10 @@ async def put_project_settings(project_id: str, req: ProjectSettingsUpdate):
     if req.style is not None:
         cfg["style"] = req.style.strip()
     if req.bible is not None:
-        cfg["bible"] = req.bible.strip()
+        if req.bible_append and cfg.get("bible"):
+            cfg["bible"] = cfg["bible"].strip() + "\n\n" + req.bible.strip()
+        else:
+            cfg["bible"] = req.bible.strip()
     if req.characters is not None:
         for c in req.characters:
             if not isinstance(c.get("name"), str) or not c["name"].strip()                     or not isinstance(c.get("prompt_block"), str) or not c["prompt_block"].strip():
