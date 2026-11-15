@@ -82,7 +82,7 @@ class TestCompositions:
                 "trio-line", "crowd-focus"} <= by_id
         # every multi-person preset carries a relationship cue
         duo = next(c for c in comps if c["id"] == "duo-face-to-face")
-        assert "facing each other" in duo["tags"]
+        assert "2others" in duo["tags"] and "eye contact" in duo["tags"]
         assert duo["person_count"] == 2
 
     def test_unknown_composition_400(self, env):
@@ -109,8 +109,8 @@ class TestCompositions:
         assert kinds.index("composition") < kinds.index("character")
         comp_block = next(i for i in meta["injected"]
                           if i["kind"] == "composition")
-        assert "facing each other" in comp_block["text"]
-        assert "facing each other" in meta["prompt"]
+        assert "looking at each other" in comp_block["text"]
+        assert "2others" in meta["prompt"]
 
     def test_composition_in_dry_run_plan(self, env):
         tc, _ = env

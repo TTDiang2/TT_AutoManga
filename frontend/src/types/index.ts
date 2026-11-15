@@ -30,6 +30,11 @@ export interface Project {
 
 export interface ProjectSettings {
   detailLevel: number;
+  // P1-7 project-level consistency config (agent + UI write the same JSON)
+  style?: string;
+  bible?: string;
+  locations?: { name: string; prompt_block: string }[];
+  characters?: { name: string; prompt_block: string }[];
 }
 
 export interface PromptPreset {

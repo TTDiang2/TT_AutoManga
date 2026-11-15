@@ -72,11 +72,16 @@ def thumbnail_cache_key(template: dict, scale: float) -> str:
 
 
 def render_to_cache(template: dict, scale: float, cache_dir: Path) -> Path:
-    """Render (or reuse) a cached PNG for one template; returns the path."""
+    """Render (or reuse) a cached PNG for one template; returns the path.
+    Writes via tmp+rename so a concurrent first request can never read a
+    half-written PNG."""
+    import os
     cache_dir.mkdir(parents=True, exist_ok=True)
     key = thumbnail_cache_key(template, scale)
     path = cache_dir / f"{key}.png"
     if not path.exists():
         img = render_template_thumbnail(template, scale)
-        img.save(path, format="PNG")
+        tmp = cache_dir / f".{key}.tmp"
+        img.save(tmp, format="PNG")
+        os.replace(tmp, path)
     return path

@@ -95,7 +95,8 @@ class AssetStore:
             if panel_id is not None and entry.get("panel_id") != panel_id:
                 continue
             out.append(entry)
-        out.sort(key=lambda e: e.get("created_at") or "", reverse=True)
+        out.sort(key=lambda e: (e.get("created_at") or "", e["asset_id"]),
+                 reverse=True)
         return out
 
     def url_for(self, asset_id: str) -> str:

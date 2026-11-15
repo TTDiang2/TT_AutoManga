@@ -50,11 +50,13 @@ export function ProjectSettingsPanel() {
         });
       if (resp.ok) {
         // keep the store's copy in sync (agent path reads the same JSON)
+        // backend stores style/bible stripped — mirror that so the UI shows
+        // exactly what injection will use
         setCurrentProject({
           ...currentProject,
           settings: {
             ...(currentProject.settings || {}),
-            style, bible,
+            style: style.trim(), bible: bible.trim(),
             locations: locations.filter(l => l.name.trim() && l.prompt_block.trim()),
           },
         });
@@ -141,7 +143,7 @@ export function ProjectSettingsPanel() {
           </div>
 
           <button className="btn btn-primary" onClick={save} disabled={saving}>
-            <FiSave size={13} /> {saving ? (t.common?.saving || 'Saving…') : (t.storyboard.settingsSave || 'Save settings')}
+            <FiSave size={13} /> {saving ? t.storyboard.settingsSaving : t.storyboard.settingsSave}
           </button>
         </div>
       )}

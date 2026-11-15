@@ -31,10 +31,16 @@ class Job:
     # E-1 cooperative cancel: checked before each item starts; a running
     # SwarmUI request is never interrupted mid-flight.
     cancelled: bool = False
+    # guards against two concurrent retry_failed() passes double-submitting
+    # the same payloads to SwarmUI (review P2)
+    retrying: bool = False
 
 
 _jobs: Dict[str, Job] = {}
 _semaphores: Dict[str, asyncio.Semaphore] = {}
+# payload items carry img2img base64 data URLs — bound the table (LRU over
+# terminal jobs) so a long-running server doesn't grow without end
+_MAX_JOBS = 32
 
 
 def create_job(payloads: List[Dict[str, Any]], concurrency: int = 1) -> Job:
@@ -44,7 +50,22 @@ def create_job(payloads: List[Dict[str, Any]], concurrency: int = 1) -> Job:
               concurrency=max(1, min(4, concurrency)))
     _jobs[job.id] = job
     _semaphores[job.id] = asyncio.Semaphore(job.concurrency)
+    _evict_old_jobs()
     return job
+
+
+def _evict_old_jobs() -> None:
+    terminal = [j for j in _jobs.values()
+                if all(i.status in ("done", "error", "cancelled")
+                       for i in j.items)]
+    excess = len(_jobs) - _MAX_JOBS
+    if excess <= 0:
+        return
+    # oldest terminal jobs first (created_at is second-granular; id breaks ties)
+    terminal.sort(key=lambda j: (j.created_at, j.id))
+    for job in terminal[:excess]:
+        _jobs.pop(job.id, None)
+        _semaphores.pop(job.id, None)
 
 
 def job_snapshot(job_id: str) -> Optional[Dict[str, Any]]:
@@ -52,12 +73,13 @@ def job_snapshot(job_id: str) -> Optional[Dict[str, Any]]:
     if not job:
         return None
     done = sum(1 for i in job.items if i.status in ("done", "error"))
-    if done == job.total and job.total > 0:
+    if job.total == 0 or (done == job.total and job.total > 0):
         job.status = "done"
     elif job.cancelled or any(i.status == "cancelled" for i in job.items):
         job.status = "cancelled"
-    elif done > 0 or job.status == "queued":
+    elif done > 0 or any(i.status == "running" for i in job.items):
         job.status = "running"
+    # else: keep the honest "queued" (a first poll must not fake "running")
     # prompt echo is truncated and payload-only: init/mask images (base64)
     # are never part of the prompt field, so snapshots stay small (E-2).
     return {"job_id": job.id, "status": job.status, "total": job.total,
@@ -90,23 +112,37 @@ async def run_job(job_id: str, worker: Callable[[Dict[str, Any]], Any]) -> None:
 
 async def retry_failed(job_id: str,
                        indices: Optional[List[int]] = None) -> Optional[Dict[str, Any]]:
-    """Re-run error items (E-2) with their original in-memory payloads.
+    """Re-run failed OR cancelled items (E-2) with their original in-memory
+    payloads — a cancelled job can be resumed deterministically this way.
     Returns {"job": job, "retried": [indices...]} or None for unknown job /
-    missing worker. Non-error indices are rejected."""
+    missing worker. Indices pointing at done/running/pending items are
+    rejected."""
     job = _jobs.get(job_id)
     if job is None or job.worker is None:
         return None
+    if job.retrying:
+        raise ValueError("a retry of this job is already in progress")
+    job.retrying = True
+    try:
+        return await _retry_failed_inner(job, indices)
+    finally:
+        job.retrying = False
+
+
+async def _retry_failed_inner(job: Job,
+                              indices: Optional[List[int]]) -> Dict[str, Any]:
     wanted = set(indices) if indices is not None else None
     targets: List[int] = []
     for n, item in enumerate(job.items):
+        retryable = item.status in ("error", "cancelled")
         if wanted is not None and n not in wanted:
             continue
-        if wanted is not None and item.status != "error":
-            raise ValueError(f"item {n} is {item.status}, not error")
-        if item.status == "error":
+        if wanted is not None and not retryable:
+            raise ValueError(f"item {n} is {item.status}, not error/cancelled")
+        if retryable:
             targets.append(n)
     if wanted is not None and not targets:
-        raise ValueError("no failed items among the given indices")
+        raise ValueError("no failed/cancelled items among the given indices")
     if not targets:
         return {"job": job, "retried": []}
 

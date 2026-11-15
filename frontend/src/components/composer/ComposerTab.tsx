@@ -5,7 +5,7 @@ import {
   FiCopy, FiTrash2, FiSave, FiBook, FiX, FiPlusSquare, FiTrash,
   FiImage, FiZap, FiLayout, FiScissors, FiLayers,
 } from 'react-icons/fi';
-import { useComposerStore, TEMPLATES } from '../../store/composerStore';
+import { useComposerStore } from '../../store/composerStore';
 import { TemplateBrowser } from './TemplateBrowser';
 import { useProjectStore } from '../../store/projectStore';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -95,9 +95,20 @@ function BubbleIcon({ type }: { type: BubbleType }) {
   );
 }
 
+
+/** E-6: cheap content fingerprint for the preview.png cache-buster — any
+ * element add/remove/move/text-edit shifts the JSON length, so saved-page
+ * thumbnails re-fetch after autosave instead of sticking for the session. */
+function pageRev(page: { elements: unknown[] }): string {
+  try {
+    return String(JSON.stringify(page.elements).length);
+  } catch {
+    return String(page.elements.length);
+  }
+}
+
 export function ComposerTab() {
   const { t } = useTranslation();
-  const language = useProjectStore(s => s.settings.language);
   const { composerProjectId, setComposerProjectId } = useProjectStore();
   // the composer's save payload must carry the live storyboard + project
   // settings — posting panels: [] used to wipe agent-written storyboards
@@ -425,17 +436,6 @@ export function ComposerTab() {
     return () => window.removeEventListener('mousedown', handler);
   }, [showTemplateMenu]);
 
-  const handleTemplateChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    if (!currentPageId) return;
-    const value = e.target.value;
-    if (value.startsWith('user:')) {
-      const tplId = value.slice('user:'.length);
-      applyUserTemplate(currentPageId, tplId);
-    } else {
-      applyTemplateToPage(currentPageId, value);
-    }
-  };
-
   // C-2: thumbnail browser replaces the bare select as the primary picker.
   const [showTplBrowser, setShowTplBrowser] = useState(false);
   const handlePickTemplate = async (entry: { template_id: string; kind: string }) => {
@@ -611,7 +611,7 @@ export function ComposerTab() {
                 {currentProjectId && (
                   <img
                     className="composer-page-thumb-render"
-                    src={`/api/agent/projects/${currentProjectId}/pages/${page.id}/preview.png?scale=0.15`}
+                    src={`/api/agent/projects/${currentProjectId}/pages/${page.id}/preview.png?scale=0.15&v=${pageRev(page)}`}
                     alt=""
                     loading="lazy"
                     onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}

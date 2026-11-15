@@ -53,7 +53,17 @@ def build_page(spec: dict, project: dict) -> Tuple[dict, List[str]]:
     """spec: {template, name, panel_ids, reading, bubbles, dynamic}.
     Returns (page, warnings); does not persist."""
     warnings: List[str] = []
-    elements, width, height = _resolve_template(spec.get("template") or {}, warnings)
+    template_ref = spec.get("template") or {}
+    elements, width, height = _resolve_template(template_ref, warnings)
+    # templates may declare their intended fill order (see fill slots below);
+    # the request spec can override with its own fill_by_array flag
+    fill_by_array = bool(template_ref.get("fill_by_array")) \
+        or bool(spec.get("fill_by_array"))
+    if template_ref.get("kind") == "builtin" and not fill_by_array:
+        from .composer_builtins import get_template
+        _t = get_template(template_ref.get("id", ""))
+        if _t and _t.get("fill_by_array"):
+            fill_by_array = True
     page = {"id": uuid.uuid4().hex, "name": spec.get("name") or "page",
             "templateId": (spec.get("template") or {}).get("id", ""),
             "width": width, "height": height, "order": 0, "elements": elements}
@@ -69,9 +79,16 @@ def build_page(spec: dict, project: dict) -> Tuple[dict, List[str]]:
 
     # --- fill slots in reading order ---
     slots = [e for e in page["elements"] if e.get("type") == "image-slot"]
-    slots.sort(key=lambda e: (round(e["y"] / ROW_BUCKET),
-                              e["x"] if reading == "ltr" else -e["x"]))
-    _warn_slot_order_trap(slots, warnings)
+    if fill_by_array:
+        # templates that declare their intended fill order as the element
+        # array order (legacy transcriptions: the /api/layouts frontend
+        # filled p1..pn exactly in array order, so migrated panel_ids map
+        # to the same picture; dyn-hero-3's labels encode hero-first)
+        pass
+    else:
+        slots.sort(key=lambda e: (round(e["y"] / ROW_BUCKET),
+                                  e["x"] if reading == "ltr" else -e["x"]))
+        _warn_slot_order_trap(slots, warnings)
 
     if spec.get("dynamic"):
         _apply_dynamic_corners([e for e in page["elements"]

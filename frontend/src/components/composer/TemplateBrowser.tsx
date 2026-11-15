@@ -43,11 +43,14 @@ export function TemplateBrowser({ onClose, onPick }: {
   const [kindFilter, setKindFilter] = useState<'all' | ThumbEntry['kind']>('all');
   const [slotFilter, setSlotFilter] = useState<'all' | string>('all');
   const [favorites, setFavorites] = useState<string[]>(() => readIds(FAV_KEY));
-  const [recent, setRecent] = useState<string[]>(() => readIds(RECENT_KEY));
+  const [recent] = useState<string[]>(() => readIds(RECENT_KEY));
 
   useEffect(() => {
     fetch('/api/agent/templates/thumbnails?scale=0.2')
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then(d => setCatalog(d.thumbnails || []))
       .catch(() => setFailed(true));
   }, []);

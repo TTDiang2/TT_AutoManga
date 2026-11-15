@@ -331,8 +331,12 @@ raw quads instead — `template: {kind: "custom", elements: [...], width, height
   in `backend/render/pagelayout.py` are the reference implementation.
 - **Slot-order trap**: `build_page` sorts slots by `(round(y / 5), -x)` for
   rtl. The two columns of one slanted band have different bbox `y`, so they
-  can fall into different row buckets and swap panels. Reproduce that sort
-  key yourself and permute `panel_ids` to compensate.
+  can fall into different row buckets and swap panels. The builtin
+  `diag-*` templates avoid it (one slot per band) and the legacy
+  transcriptions + `dyn-hero-3` declare `fill_by_array` (array order =
+  intended fill order). For hand-built slanted `kind:"custom"` templates,
+  build_page emits a `slot order trap suspected` warning — permute
+  `panel_ids` to compensate, or pass `"template": {..., "fill_by_array": true}`.
 - Auto bubbles are sized and placed from the slot bbox, so on a trapezoid
   they spill into the gutter. Post-pass: point-in-polygon over the panel
   quad, scan top→bottom then right→left, take the first rect that is fully

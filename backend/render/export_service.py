@@ -102,12 +102,16 @@ class _ZipSink:
 def _run_export(pages: List[dict], scale: float, resolve,
                 page_numbers: bool,
                 sinks: List) -> None:
-    """Single pass over the pages; every sink sees every rendered page."""
+    """Single pass over the pages; every sink sees every rendered page.
+    The consumer releases its reference before pulling the next page so at
+    most one raw bitmap stays alive (the generator holds none across its
+    own yield)."""
     for i, img in _iter_rendered(pages, scale, resolve, page_numbers):
         page = pages[i]
         size = (page.get("width", 600), page.get("height", 900))
         for sink in sinks:
             sink.feed(i, img, size)
+        del img
 
 
 def export_pages_to_bytes(pages: List[dict], fmt: str, scale: float,

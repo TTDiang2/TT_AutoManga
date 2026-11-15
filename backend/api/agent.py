@@ -178,6 +178,14 @@ async def patch_panel(project_id: str, panel_id: str, updates: Dict[str, Any]):
         raise HTTPException(
             status_code=400,
             detail=f"shot must be one of {sorted(_SHOT_TAGS)}")
+    # same contract as the PUT path (review P2: PATCH must not bypass it);
+    # None clears the field, "" is treated as clearing too
+    if updates.get("composition") is not None and updates["composition"] != "" \
+            and compositions.get_composition(updates["composition"]) is None:
+        raise HTTPException(
+            status_code=400,
+            detail=f"unknown composition: {updates['composition']} "
+                   f"(see GET /api/agent/compositions)")
     if "scene" in updates and not (updates["scene"] or "").strip():
         raise HTTPException(status_code=400, detail="scene cannot be empty")
     for panel in project.get("panels", []):
@@ -199,6 +207,9 @@ async def list_panel_variants(project_id: str, panel_id: str):
         raise HTTPException(status_code=404, detail="Panel not found")
     entries = asset_store.find(project_id=project_id, panel_id=panel_id,
                                kind="panel")
+    # dropped files (orphan cleanup, manual deletion) are not listable —
+    # a dead URL in the variants list would break rebind (review P3)
+    entries = [e for e in entries if asset_store.path_for(e["asset_id"])]
     return {"panel_id": panel_id, "variants": [
         {"asset_id": e["asset_id"], "url": asset_store.url_for(e["asset_id"]),
          "seed": e.get("seed"), "created_at": e.get("created_at"),
@@ -232,6 +243,13 @@ async def agent_storyboard(req: StoryboardRequest):
     if req.mode == "expand" and not req.outline:
         raise HTTPException(status_code=400,
                             detail="expand mode requires the outline to expand")
+    if req.mode == "expand":
+        # validate BEFORE burning an LLM call on garbage (review P3)
+        for n, item in enumerate(req.outline or []):
+            if not isinstance(item, dict) or not (item.get("scene") or "").strip():
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"outline[{n}] needs a non-empty scene")
     project = _load_or_404(req.project_id)
 
     llm_client.reload_from_settings()
@@ -806,10 +824,14 @@ async def list_template_thumbnails(scale: float = 0.2):
     is geometry-rendered (slots + corners shapes + slot numbers), cached by
     content hash, and needs no SwarmUI."""
     scale = max(_THUMB_SCALES[0], min(_THUMB_SCALES[1], scale))
+    from ..render.thumbnails import thumbnail_cache_key
     out = []
     for t in _collect_thumbnail_templates():
         slots = sum(1 for e in t.get("elements", [])
                     if e.get("type") == "image-slot")
+        # content fingerprint in the URL: a re-saved user template produces a
+        # new URL, so the browser's 24h cache never serves a stale render
+        v = thumbnail_cache_key(t, scale)
         out.append({"template_id": t["id"], "name": t.get("name", ""),
                     "nameZh": t.get("nameZh", ""), "kind": t["_kind"],
                     "slots": slots,
@@ -817,7 +839,7 @@ async def list_template_thumbnails(scale: float = 0.2):
                     "height": t.get("height", 900),
                     "thumbnail_url":
                         f"/api/agent/templates/thumbnails/{t['id']}"
-                        f"?scale={scale}"})
+                        f"?scale={scale}&v={v}"})
     return {"thumbnails": out, "scale": scale}
 
 
@@ -838,9 +860,14 @@ async def template_thumbnail_png(template_id: str, scale: float = 0.2):
 
 @router.get("/templates/{template_id}")
 async def get_template_geometry(template_id: str):
-    """Full geometry of one builtin/diagonal/legacy/dynamic template — the
-    frontend template browser fetches this on selection (the catalog lists
-    only briefs)."""
+    """Full geometry of one builtin/diagonal/legacy/dynamic template (or the
+    rows-example) — the frontend template browser fetches this on selection
+    (the catalog lists only briefs)."""
+    if template_id == "rows-example":
+        from ..composer_builtins import gen_rows
+        return {"template": {"id": "rows-example", "name": "rows [2,3]",
+                             "width": 600, "height": 900,
+                             "elements": gen_rows([2, 3], 2, 2)}}
     from ..composer_builtins import get_template
     t = get_template(template_id)
     if not t:
@@ -1014,7 +1041,8 @@ async def build_page_endpoint(project_id: str, req: BuildPageRequest):
     try:
         page, warnings = build_page(req.model_dump(exclude={"dry_run"}),
                                     project)
-    except ValueError as e:
+    except (ValueError, KeyError, TypeError) as e:
+        # malformed custom geometry answers 400, not 500 (review P3)
         raise HTTPException(status_code=400, detail=str(e))
     saved = False
     if not req.dry_run:
@@ -1074,8 +1102,11 @@ async def rebuild_page(project_id: str, page_id: str, req: RebuildPageRequest):
              "panel_ids": req.panel_ids, "reading": req.reading,
              "bubbles": req.bubbles, "dynamic": req.dynamic},
             project)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except (ValueError, KeyError, TypeError) as e:
+        # malformed custom geometry (missing y/width...) answers 400, and the
+        # old page is untouched either way (review P3)
+        raise HTTPException(status_code=400,
+                            detail=f"bad template geometry: {e}")
 
     kept = [el for el in page.get("elements", [])
             if el.get("type") in _PRESERVE_TYPES or el.get("locked")]

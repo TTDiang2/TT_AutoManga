@@ -130,7 +130,10 @@ DYNAMIC_TEMPLATES: List[dict] = [
          _slot_c(66, 34, 32, 28, "3", _c((8, 4), (100, 0), (100, 100), (0, 96))),
          _slot_c(2, 64, 96, 34, "4", _c((0, 0), (100, 0), (100, 96), (0, 100)))]},
     {"id": "dyn-hero-3", "name": "Dynamic Hero 3", "nameZh": "动态·主格+3",
-     "width": 600, "height": 900, "elements": [
+     "width": 600, "height": 900,
+     # hero column first: labels 1-4 encode the fill order (bucket sort
+     # would interleave the tall hero strip into the right-hand rows)
+     "fill_by_array": True, "elements": [
          _slot_c(2, 2, 60, 96, "1", _c((0, 4), (97, 0), (100, 96), (3, 100))),
          _slot_c(66, 2, 32, 30, "2", _c((0, 0), (100, 5), (100, 100), (5, 94))),
          _slot_c(66, 35, 32, 30, "3", _c((5, 5), (100, 0), (100, 95), (0, 100))),
@@ -192,9 +195,13 @@ def _legacy_element(panel: dict, idx: int) -> dict:
 # backend/api/layouts.py DEFAULT_LAYOUTS (deprecated system — these builtin
 # equivalents are its replacement; the legacy router keeps serving with a
 # deprecation header until two releases after this lands).
+# fill_by_array: the legacy frontend filled p1..pn in ARRAY order, and these
+# layouts are exactly the ones where the bucket sort would scramble it —
+# declaring the array order keeps migrated panel_ids mapping to the same
+# picture (and silences the slot-order-trap warning, which is by design).
 LEGACY_TEMPLATES: List[dict] = [
     {"id": "album-mosaic", "name": "Album Mosaic", "nameZh": "拼贴马赛克",
-     "width": 600, "height": 900, "elements": [
+     "width": 600, "height": 900, "fill_by_array": True, "elements": [
          _legacy_element(p, i) for i, p in enumerate([
              {"x": 0, "y": 0, "width": 50, "height": 40},
              {"x": 50, "y": 0, "width": 50, "height": 40},
@@ -206,7 +213,7 @@ LEGACY_TEMPLATES: List[dict] = [
              {"x": 75, "y": 70, "width": 25, "height": 30}])]},
     {"id": "album-1vertical-3horizontal", "name": "Album 1+3 Strip",
      "nameZh": "左竖条+右三横",
-     "width": 600, "height": 900, "elements": [
+     "width": 600, "height": 900, "fill_by_array": True, "elements": [
          _legacy_element(p, i) for i, p in enumerate([
              {"x": 0, "y": 0, "width": 25, "height": 100},
              {"x": 25, "y": 0, "width": 75, "height": 25},
@@ -214,7 +221,7 @@ LEGACY_TEMPLATES: List[dict] = [
              {"x": 25, "y": 50, "width": 75, "height": 25},
              {"x": 25, "y": 75, "width": 75, "height": 25}])]},
     {"id": "legacy-2-1-2", "name": "2-1-2 Columns", "nameZh": "两侧竖条+中双格",
-     "width": 600, "height": 900, "elements": [
+     "width": 600, "height": 900, "fill_by_array": True, "elements": [
          _legacy_element(p, i) for i, p in enumerate([
              {"x": 0, "y": 0, "width": 25, "height": 100},
              {"x": 25, "y": 0, "width": 50, "height": 50},
@@ -234,7 +241,7 @@ LEGACY_TEMPLATES: List[dict] = [
              {"x": 33, "y": 60, "width": 34, "height": 20},
              {"x": 67, "y": 60, "width": 33, "height": 20}])]},
     {"id": "magazine", "name": "Magazine", "nameZh": "杂志混排",
-     "width": 600, "height": 900, "elements": [
+     "width": 600, "height": 900, "fill_by_array": True, "elements": [
          _legacy_element(p, i) for i, p in enumerate([
              {"x": 0, "y": 0, "width": 60, "height": 60},
              {"x": 60, "y": 0, "width": 40, "height": 30},

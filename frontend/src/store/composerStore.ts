@@ -61,8 +61,8 @@ function genRows(
 }
 
 const M = 2; // default margin %
-// C-2 localStorage keys: template favorites + recently used
-const FAV_KEY = 'automanga.tplFavorites';
+// C-2 localStorage key: recently used templates (favorites live in
+// TemplateBrowser, which owns its own key)
 const RECENT_KEY = 'automanga.tplRecent';
 const G = 2; // default gap %
 

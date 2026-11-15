@@ -193,6 +193,10 @@ curl -s -X PUT $BASE/api/agent/projects/$PID/settings -H 'Content-Type: applicat
 #    (builtin ids: blank, manga-2v/2h/3/4/6/8, grid-12/21/23/32/232/323/223,
 #     hero-br-4, hero-br-wide, hero-splash, photo-full, photo-grid-4, photo-grid-9;
 #     webtoon long-strip: webtoon-3, webtoon-4-mix, webtoon-6 (800px column pages);
+#     diagonal cuts: diag-band-2, diag-band-3, diag-hero-3 (parallel shared gutters);
+#     legacy transcriptions: album-mosaic, album-1vertical-3horizontal, legacy-2-1-2,
+#     splash-2strip, splash-3strip, magazine (fill in declared array order, matching
+#     the deprecated /api/layouts system);
 #     dynamic presets: dyn-2-slant, dyn-3-diag, dyn-hero-3, dyn-5-mix;
 #     or {"kind":"rows","rows":[2,3]}, {"kind":"user","id":...}, {"kind":"custom",...})
 #    "dynamic": true slants every non-hero frame (quadrilateral corners) for a
