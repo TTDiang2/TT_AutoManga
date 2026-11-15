@@ -104,3 +104,6 @@ AutoManga.app
 *.tsbuildinfo
 *.local
 .history/
+# ---------- Audit / working scratch ----------
+.audit/
+.workbuddy/
