@@ -145,11 +145,115 @@ DYNAMIC_TEMPLATES: List[dict] = [
 ]
 
 
+def _diag_elements(cuts, margin: float = 2.0, gap: float = 2.6) -> List[dict]:
+    """Page-space slanted bands via the collected reference implementation
+    (backend/render/pagelayout.py — SKILL §13 recipe). One slot per band, so
+    the fill-order sort never hits the intra-band slot-order trap."""
+    from .render.pagelayout import bbox, build_page as _build_quads, corners
+    quads = _build_quads(list(cuts), cols={}, margin=margin, gap=gap)
+    out = []
+    for i, q in enumerate(quads):
+        x, y, w, h = bbox(q)
+        out.append({"type": "image-slot",
+                    "x": round(x, 3), "y": round(y, 3),
+                    "width": round(w, 3), "height": round(h, 3),
+                    "rotation": 0, "label": str(i + 1),
+                    "corners": corners(q)})
+    return out
+
+
+# C-6 diagonal-cut templates, first-class. Parallel shared gutters come from
+# page-space cut lines (per-slot corners deformation can never keep a gutter
+# parallel). Keep bands ≥ ~25 % of page height so portrait art keeps faces.
+DIAG_TEMPLATES: List[dict] = [
+    {"id": "diag-band-2", "name": "Diagonal Bands 2", "nameZh": "对角切分·2横带",
+     "width": 600, "height": 900,
+     "elements": _diag_elements([(48.0, 0.22)])},
+    {"id": "diag-band-3", "name": "Diagonal Bands 3", "nameZh": "对角切分·3横带",
+     "width": 600, "height": 900,
+     "elements": _diag_elements([(33.0, 0.18), (64.0, -0.16)])},
+    {"id": "diag-hero-3", "name": "Diagonal Hero 3", "nameZh": "对角切分·主格+2带",
+     "width": 600, "height": 900,
+     "elements": _diag_elements([(45.0, 0.24), (72.0, -0.2)])},
+]
+
+
+def _legacy_element(panel: dict, idx: int) -> dict:
+    """One legacy /api/layouts panel → a composer image-slot, geometry
+    UNCHANGED (legacy layouts run edge-to-edge: no margin, no gutters —
+    the transcription asserts a zero rect diff against the source)."""
+    return {"type": "image-slot",
+            "x": panel["x"], "y": panel["y"],
+            "width": panel["width"], "height": panel["height"],
+            "rotation": 0, "label": str(idx + 1)}
+
+
+# C-5: the six /api/layouts shapes the composer lacked, transcribed 1:1 from
+# backend/api/layouts.py DEFAULT_LAYOUTS (deprecated system — these builtin
+# equivalents are its replacement; the legacy router keeps serving with a
+# deprecation header until two releases after this lands).
+LEGACY_TEMPLATES: List[dict] = [
+    {"id": "album-mosaic", "name": "Album Mosaic", "nameZh": "拼贴马赛克",
+     "width": 600, "height": 900, "elements": [
+         _legacy_element(p, i) for i, p in enumerate([
+             {"x": 0, "y": 0, "width": 50, "height": 40},
+             {"x": 50, "y": 0, "width": 50, "height": 40},
+             {"x": 0, "y": 40, "width": 33, "height": 30},
+             {"x": 33, "y": 40, "width": 34, "height": 30},
+             {"x": 67, "y": 40, "width": 33, "height": 30},
+             {"x": 0, "y": 70, "width": 25, "height": 30},
+             {"x": 25, "y": 70, "width": 50, "height": 30},
+             {"x": 75, "y": 70, "width": 25, "height": 30}])]},
+    {"id": "album-1vertical-3horizontal", "name": "Album 1+3 Strip",
+     "nameZh": "左竖条+右三横",
+     "width": 600, "height": 900, "elements": [
+         _legacy_element(p, i) for i, p in enumerate([
+             {"x": 0, "y": 0, "width": 25, "height": 100},
+             {"x": 25, "y": 0, "width": 75, "height": 25},
+             {"x": 25, "y": 25, "width": 75, "height": 25},
+             {"x": 25, "y": 50, "width": 75, "height": 25},
+             {"x": 25, "y": 75, "width": 75, "height": 25}])]},
+    {"id": "legacy-2-1-2", "name": "2-1-2 Columns", "nameZh": "两侧竖条+中双格",
+     "width": 600, "height": 900, "elements": [
+         _legacy_element(p, i) for i, p in enumerate([
+             {"x": 0, "y": 0, "width": 25, "height": 100},
+             {"x": 25, "y": 0, "width": 50, "height": 50},
+             {"x": 25, "y": 50, "width": 50, "height": 50},
+             {"x": 75, "y": 0, "width": 25, "height": 100}])]},
+    {"id": "splash-2strip", "name": "Splash + 2 Strip", "nameZh": "大画面+下2条",
+     "width": 600, "height": 900, "elements": [
+         _legacy_element(p, i) for i, p in enumerate([
+             {"x": 0, "y": 0, "width": 100, "height": 60},
+             {"x": 0, "y": 60, "width": 50, "height": 20},
+             {"x": 50, "y": 60, "width": 50, "height": 20}])]},
+    {"id": "splash-3strip", "name": "Splash + 3 Strip", "nameZh": "大画面+下3条",
+     "width": 600, "height": 900, "elements": [
+         _legacy_element(p, i) for i, p in enumerate([
+             {"x": 0, "y": 0, "width": 100, "height": 60},
+             {"x": 0, "y": 60, "width": 33, "height": 20},
+             {"x": 33, "y": 60, "width": 34, "height": 20},
+             {"x": 67, "y": 60, "width": 33, "height": 20}])]},
+    {"id": "magazine", "name": "Magazine", "nameZh": "杂志混排",
+     "width": 600, "height": 900, "elements": [
+         _legacy_element(p, i) for i, p in enumerate([
+             {"x": 0, "y": 0, "width": 60, "height": 60},
+             {"x": 60, "y": 0, "width": 40, "height": 30},
+             {"x": 60, "y": 30, "width": 40, "height": 30},
+             {"x": 0, "y": 60, "width": 40, "height": 40},
+             {"x": 40, "y": 60, "width": 60, "height": 20},
+             {"x": 40, "y": 80, "width": 60, "height": 20}])]},
+]
+
+
 def get_template(template_id: str) -> Optional[dict]:
     """Return a deep-ish copy of the template (fresh element dicts)."""
     t = _BY_ID.get(template_id)
     if not t:
         t = next((t for t in DYNAMIC_TEMPLATES if t["id"] == template_id), None)
+    if not t:
+        t = next((t for t in DIAG_TEMPLATES if t["id"] == template_id), None)
+    if not t:
+        t = next((t for t in LEGACY_TEMPLATES if t["id"] == template_id), None)
     if not t:
         return None
     return {**t, "elements": [dict(e) for e in t["elements"]]}
@@ -157,4 +261,6 @@ def get_template(template_id: str) -> Optional[dict]:
 
 def list_template_ids() -> List[str]:
     return ([t["id"] for t in TEMPLATES] + [t["id"] for t in WEBTOON_TEMPLATES]
-            + [t["id"] for t in DYNAMIC_TEMPLATES])
+            + [t["id"] for t in DYNAMIC_TEMPLATES]
+            + [t["id"] for t in DIAG_TEMPLATES]
+            + [t["id"] for t in LEGACY_TEMPLATES])

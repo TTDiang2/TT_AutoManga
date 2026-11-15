@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from typing import List, Optional
 from pathlib import Path
@@ -77,9 +78,22 @@ def save_layouts(layouts: List[dict]) -> None:
         json.dump(layouts, f, indent=2)
 
 
+_DEPRECATION = (
+    "DEPRECATED: the /api/layouts system is superseded by composer builtin "
+    "templates (album-mosaic, album-1vertical-3horizontal, legacy-2-1-2, "
+    "splash-2strip, splash-3strip, magazine are now composer builtins; see "
+    "GET /api/agent/templates). This router will be removed after a "
+    "two-release grace period. New work must use composer pages.")
+
+
+def _deprecated_response(content, status_code: int = 200):
+    return JSONResponse(content=content, status_code=status_code,
+                        headers={"Deprecation": "true", "Warning": _DEPRECATION})
+
+
 @router.get("/")
 async def get_layouts():
-    return load_layouts()
+    return _deprecated_response(load_layouts())
 
 
 @router.post("/")
@@ -89,7 +103,7 @@ async def create_layout(layout: LayoutDefinition):
         raise HTTPException(status_code=400, detail="Layout ID already exists")
     layouts.append(layout.model_dump())
     save_layouts(layouts)
-    return {"success": True, "id": layout.id}
+    return _deprecated_response({"success": True, "id": layout.id})
 
 
 @router.put("/{layout_id}")
@@ -101,7 +115,7 @@ async def update_layout(layout_id: str, layout: LayoutDefinition):
                 raise HTTPException(status_code=400, detail="Cannot modify preset layouts")
             layouts[i] = layout.model_dump()
             save_layouts(layouts)
-            return {"success": True}
+            return _deprecated_response({"success": True})
     raise HTTPException(status_code=404, detail="Layout not found")
 
 
@@ -114,5 +128,5 @@ async def delete_layout(layout_id: str):
                 raise HTTPException(status_code=400, detail="Cannot delete preset layouts")
             layouts.remove(l)
             save_layouts(layouts)
-            return {"success": True}
+            return _deprecated_response({"success": True})
     raise HTTPException(status_code=404, detail="Layout not found")

@@ -706,9 +706,12 @@ async def list_compositions():
 
 @router.get("/templates")
 async def list_templates():
-    """All build-page templates (builtin + dynamic presets), so agents can
-    discover slot counts instead of relying on the AGENTS.md list."""
-    from ..composer_builtins import TEMPLATES, DYNAMIC_TEMPLATES, WEBTOON_TEMPLATES
+    """All build-page templates (builtin + diagonal + legacy-transcribed +
+    dynamic presets), so agents can discover slot counts instead of relying
+    on the AGENTS.md list."""
+    from ..composer_builtins import (TEMPLATES, DYNAMIC_TEMPLATES,
+                                     WEBTOON_TEMPLATES, DIAG_TEMPLATES,
+                                     LEGACY_TEMPLATES)
 
     def brief(t: dict, dynamic: bool) -> dict:
         return {"id": t["id"], "name": t["name"],
@@ -721,6 +724,8 @@ async def list_templates():
     return {
         "templates": [brief(t, False) for t in TEMPLATES]
                       + [brief(t, False) for t in WEBTOON_TEMPLATES]
+                      + [brief(t, False) for t in DIAG_TEMPLATES]
+                      + [brief(t, False) for t in LEGACY_TEMPLATES]
                       + [brief(t, True) for t in DYNAMIC_TEMPLATES],
         "other_kinds": {
             "rows": '{"kind":"rows","rows":[2,3]} — n columns per row',
@@ -740,7 +745,9 @@ _THUMB_SCALES = (0.05, 1.0)
 def _collect_thumbnail_templates() -> List[Dict[str, Any]]:
     """Every thumbnailable template: 27 builtins (regular/webtoon/dynamic),
     saved user templates, and one rows example (kind:rows geometry)."""
-    from ..composer_builtins import TEMPLATES, DYNAMIC_TEMPLATES, WEBTOON_TEMPLATES
+    from ..composer_builtins import (TEMPLATES, DYNAMIC_TEMPLATES,
+                                     WEBTOON_TEMPLATES, DIAG_TEMPLATES,
+                                     LEGACY_TEMPLATES)
     from .composer_templates import _load as load_user_templates
 
     out = []
@@ -750,6 +757,10 @@ def _collect_thumbnail_templates() -> List[Dict[str, Any]]:
         out.append(dict(t, _kind="webtoon"))
     for t in DYNAMIC_TEMPLATES:
         out.append(dict(t, _kind="dynamic"))
+    for t in DIAG_TEMPLATES:
+        out.append(dict(t, _kind="diagonal"))
+    for t in LEGACY_TEMPLATES:
+        out.append(dict(t, _kind="legacy"))
     try:
         for t in load_user_templates():
             out.append(dict(t, _kind="user"))

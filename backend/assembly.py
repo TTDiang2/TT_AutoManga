@@ -71,6 +71,7 @@ def build_page(spec: dict, project: dict) -> Tuple[dict, List[str]]:
     slots = [e for e in page["elements"] if e.get("type") == "image-slot"]
     slots.sort(key=lambda e: (round(e["y"] / ROW_BUCKET),
                               e["x"] if reading == "ltr" else -e["x"]))
+    _warn_slot_order_trap(slots, warnings)
 
     if spec.get("dynamic"):
         _apply_dynamic_corners([e for e in page["elements"]
@@ -119,6 +120,29 @@ def build_page(spec: dict, project: dict) -> Tuple[dict, List[str]]:
                     z += 1
                     page["elements"].append(el)
     return page, warnings
+
+
+def _warn_slot_order_trap(slots: List[dict], warnings: List[str]) -> None:
+    """SKILL §13 slot-order trap: the fill sort buckets by round(y/5) — two
+    columns of one slanted band have different bbox y and can fall into
+    different buckets, swapping their panels. Detect suspect pairs (heavily
+    overlapping vertical spans, different buckets) and WARN instead of
+    reordering on our own: the author permutes panel_ids to compensate."""
+    for i, a in enumerate(slots):
+        ay0, ay1 = a["y"], a["y"] + a["height"]
+        for b in slots[i + 1:]:
+            by0, by1 = b["y"], b["y"] + b["height"]
+            overlap = min(ay1, by1) - max(ay0, by0)
+            if overlap <= 0:
+                continue
+            shorter = min(a["height"], b["height"])
+            if shorter > 0 and overlap / shorter >= 0.6 \
+                    and round(a["y"] / ROW_BUCKET) != round(b["y"] / ROW_BUCKET):
+                warnings.append(
+                    f"slot order trap suspected: slots {a.get('label')}/{b.get('label')} "
+                    f"share a slanted band but sort into different row buckets — "
+                    f"verify panel order (permute panel_ids if swapped)")
+                return
 
 
 def _apply_dynamic_corners(slots: List[dict]) -> None:
