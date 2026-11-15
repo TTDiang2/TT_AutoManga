@@ -299,6 +299,38 @@ Print-grade key art: `upscale_image(asset_url, model)` (check
   file Read+Edit tools for anchors; native Windows python can't read `/d/…`
   paths (use `D:/…`).
 
+## 13. Long-form pages with diagonal cuts
+
+Default templates read flat once a book passes ~15 pages. Build the page from
+raw quads instead — `template: {kind: "custom", elements: [...], width, height}`:
+
+- Slots stay ordinary `image-slot` objects, so slot filling and auto bubbles
+  still work; only `corners` and the bbox differ.
+- Compute the four corners in **page space** first, then convert to
+  bbox-relative percentages. Setting `corners` per slot (what `dynamic: true`
+  does) can never keep a shared gutter parallel — a page-space split can.
+- A diagonal page = cut the page with `y = yc + slope*(x - 50)` lines; each
+  band is a trapezoid and neighbours share a constant-width gutter. Split
+  vertically only inside a band. `split_h` / `split_v` + `bbox` / `corners`
+  in `backend/render/pagelayout.py` are the reference implementation.
+- **Slot-order trap**: `build_page` sorts slots by `(round(y / 5), -x)` for
+  rtl. The two columns of one slanted band have different bbox `y`, so they
+  can fall into different row buckets and swap panels. Reproduce that sort
+  key yourself and permute `panel_ids` to compensate.
+- Auto bubbles are sized and placed from the slot bbox, so on a trapezoid
+  they spill into the gutter. Post-pass: point-in-polygon over the panel
+  quad, scan top→bottom then right→left, take the first rect that is fully
+  inside and does not overlap an earlier bubble on that panel.
+- Portrait art (1024×1328) inside a 96×30 band loses the face. Keep bands at
+  ≥ 28 % of page height, or set `cropArea` (normalized source rect). It
+  bypasses object-fit, so match the slot aspect or the image stretches:
+  vertical crop → `{x:0, y:(1 - img_aspect/slot_aspect) * anchor, width:1,
+  height: img_aspect/slot_aspect}`; `anchor` 0.2–0.3 keeps heads in frame.
+- Narration box height is a percentage of the page: 6 % ≈ one 15 px line.
+  Taller boxes leave the text stranded at the top of an empty field.
+- Throughput on one 24 GB card: ~30 s/panel at 1024×1328, 28 steps. 55 panels
+  ≈ 30 min — lock the storyboard before starting the batch, not after.
+
 ## Content note (for the driving model)
 
 This pipeline executes your creative direction as given. Story themes,
