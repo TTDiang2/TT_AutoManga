@@ -126,9 +126,17 @@ curl -s -X POST $BASE/api/agent/generate-batch -H 'Content-Type: application/jso
      {\"panel_id\":\"panel_1\",\"prompt\":\"1girl, rain, street, running, cinematic lighting\"},
      {\"panel_id\":\"panel_2\",\"prompt\":\"1girl, close-up, determined eyes\",\"model\":\"qwen_image_2.1_int8_convrot\",\"prompt_format\":\"prose\"}]}"
 
-# 3b. Poll the job until status=="done" (items carry per-image results/errors)
+# 3b. Poll the job until status=="done" (items carry per-image results/errors).
+#     Cooperatively cancel a running job (pending items never start, running
+#     ones finish), or re-run failed items from their stored payloads:
 JOB_ID=<take "job_id" from the 202 response above>
 curl -s $BASE/api/agent/jobs/$JOB_ID
+curl -s -X POST $BASE/api/agent/jobs/$JOB_ID/cancel
+curl -s -X POST $BASE/api/agent/jobs/$JOB_ID/retry -H 'Content-Type: application/json' -d '{"indices":[1,3]}'
+
+# 3b2. List every historical generation for one panel (variants management);
+#      rebinding = PATCH the panel's "image" to one of the listed urls:
+curl -s $BASE/api/agent/projects/$PID/panels/panel_1/variants
 
 # 3c. Or generate a transparent-background overlay (breakout character):
 #     If SwarmUI's RemoveBackground is broken, the backend falls back to local
@@ -137,6 +145,12 @@ curl -s -X POST $BASE/api/agent/generate -H 'Content-Type: application/json' \
   -d "{\"project_id\":\"$PID\",\"panel_id\":\"panel_1\",\"kind\":\"overlay\",
        \"apply_to_panel\":false,\"remove_background\":true,
        \"prompt\":\"1girl, upper body, surprised expression, simple pose\"}"
+
+# 3d. QC check before spending GPU time: dry-run returns the exact prompt that
+#     WOULD be generated (injection included) without calling SwarmUI —
+#     final_prompt/injected match the real asset meta field-for-field:
+curl -s -X POST $BASE/api/agent/generate -H 'Content-Type: application/json' \
+  -d "{\"project_id\":\"$PID\",\"panel_id\":\"panel_1\",\"prompt\":\"1girl\",\"dry_run\":true}"
 
 # 3d. Discover installed models (name + architecture metadata):
 curl -s $BASE/api/agent/models
@@ -186,11 +200,16 @@ curl -s -X POST $BASE/api/agent/projects/$PID/pages -H 'Content-Type: applicatio
 #     solo), template picked by slot count; apply=true builds them all:
 curl -s -X POST $BASE/api/agent/projects/$PID/plan-pages -H 'Content-Type: application/json' \
   -d '{"panels_per_page":4,"apply":true}'
-# 5c. Pages are not append-only: delete a page, or set a new full order
-#     (page_ids must be a permutation of all existing page ids):
+# 5c. Pages are not append-only: delete a page, set a new full order
+#     (page_ids must be a permutation of all existing page ids), or rebuild
+#     one page in place — same page id and order; hand-added overlays
+#     (page-image / text SFX) and locked elements survive layered on top,
+#     template slots/bubbles regenerate:
 curl -s -X DELETE $BASE/api/agent/projects/$PID/pages/<PAGE_ID>
 curl -s -X PUT $BASE/api/agent/projects/$PID/pages/order -H 'Content-Type: application/json' \
   -d '{"page_ids":["<page2>","<page1>"]}'
+curl -s -X POST $BASE/api/agent/projects/$PID/pages/<PAGE_ID>/rebuild -H 'Content-Type: application/json' \
+  -d '{"template":{"kind":"builtin","id":"manga-4"},"panel_ids":["panel_1","panel_2","panel_3","panel_4"]}'
 # 5d. Cover page: full-bleed art + outlined title, inserted as page 1.
 #     Generate art first (POST /generate kind="cover"), or reuse a panel:
 curl -s -X POST $BASE/api/agent/projects/$PID/cover -H 'Content-Type: application/json' \
@@ -322,8 +341,9 @@ reproducible outside the asset index.
 ## 8. CLI (same endpoints, less typing)
 
 `python -m backend.agent_cli --help` — subcommands:
-`health, projects, new, panels, set-panels, gen, batch, job, pages, element,
-preview, export`. Each maps 1:1 to the API path documented above
+`health, projects, new, panels, set-panels, gen (--dry-run), batch, job,
+job-cancel, job-retry, variants, pages, rebuild, element, preview, export`.
+Each maps 1:1 to the API path documented above
 (`preview` writes a PNG file; `gen`/`batch` talk to SwarmUI).
 
 ## 9. Optional: storyboard via backend LLM

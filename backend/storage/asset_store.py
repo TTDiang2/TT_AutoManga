@@ -14,7 +14,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 _EXT_BY_MIME = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
 
@@ -80,6 +80,23 @@ class AssetStore:
 
     def get(self, asset_id: str) -> Optional[Dict[str, Any]]:
         return self._index.get(asset_id)
+
+    def find(self, *, project_id: str = None, panel_id: str = None,
+             kind: str = None) -> List[Dict[str, Any]]:
+        """Entries matching the given metadata (meta fields are flattened
+        into entries at save time), newest first. Used by the E-4 variant
+        listing: all historical generations bound to one panel."""
+        out = []
+        for entry in self._index.values():
+            if project_id is not None and entry.get("project_id") != project_id:
+                continue
+            if kind is not None and entry.get("kind") != kind:
+                continue
+            if panel_id is not None and entry.get("panel_id") != panel_id:
+                continue
+            out.append(entry)
+        out.sort(key=lambda e: e.get("created_at") or "", reverse=True)
+        return out
 
     def url_for(self, asset_id: str) -> str:
         return f"/api/assets/file/{asset_id}"

@@ -113,13 +113,24 @@ _tool(mcp_tools.list_models, name="list_models",
 _tool(mcp_tools.generate_image, name="generate_image",
       desc="Generate one image. Supports img2img continuity (init_image + "
            "init_creativity), transparent backgrounds (remove_background), "
-           "and 1-4 seed variants with apply_variant to pick the winner.")
+           "and 1-4 seed variants with apply_variant to pick the winner. "
+           "dry_run=true returns the exact prompt/injection plan without "
+           "generating (QC check).")
 _tool(mcp_tools.generate_batch, name="generate_batch",
       desc="Queue many generate_image jobs at once (each job takes the same "
            "fields); returns job_id, poll with get_job.")
 _tool(mcp_tools.get_job, name="get_job",
       desc="Poll a batch job until status=='done'; items carry per-image "
            "asset URLs or error strings.")
+_tool(mcp_tools.cancel_job, name="cancel_job",
+      desc="Cooperatively cancel a batch job: pending items never start, "
+           "running ones finish, done items are kept. Idempotent.")
+_tool(mcp_tools.retry_job, name="retry_job",
+      desc="Re-run failed items of a batch job (optionally a subset of "
+           "indices) from their stored payloads.")
+_tool(mcp_tools.list_panel_variants, name="list_panel_variants",
+      desc="List all historical generations for one panel (url/seed/time); "
+           "rebind by PATCHing the panel's image to one of the urls.")
 _tool(mcp_tools.get_asset, name="get_asset",
       desc="Read one asset's generation metadata (prompt, seed, model) to "
            "reproduce or tweak it later.")
@@ -136,6 +147,9 @@ _tool(mcp_tools.build_page, name="build_page",
            "slots in reading order (default rtl manga) and auto-creates "
            "dialogue bubbles with speaker/tail heuristics.")
 _tool(mcp_tools.delete_page, name="delete_page", desc="Delete one page.")
+_tool(mcp_tools.rebuild_page, name="rebuild_page",
+      desc="Rebuild one page in place: same page id, hand-added overlays and "
+           "locked elements survive, template slots/bubbles regenerate.")
 _tool(mcp_tools.reorder_pages, name="reorder_pages",
       desc="Set a new full page order (must list every page id exactly once).")
 _tool(mcp_tools.build_cover, name="build_cover",

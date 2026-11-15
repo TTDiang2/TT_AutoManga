@@ -215,7 +215,17 @@ Fix recipes:
 | Bubble geometry/overlap/face-cover | `patch_element` x/y/width/height — keep bubbles, move them |
 | Bubble style/first-glyph clipping | `patch_element` bubbleType (shout→speech), or split text via `patch_panel` + rebuild |
 | Art defect (anachronism, drift, duplication) | regenerate the panel with an amended prompt (explicit count, rigid block, negative space), then `patch_element` the image element's `src` — lighter than rebuilding the page (keeps captions/SFX) |
-| Unfixable layout | `delete_page` + `build_page` again |
+| Unfixable layout | `rebuild_page` with a new template — same page id, hand-added overlays (page-image / text SFX) and locked elements survive; only slots/bubbles regenerate |
+
+QC tools that cost nothing:
+
+- `generate_image(dry_run=true)` returns the EXACT prompt that would be sent
+  (style/character/location/shot injection included) without calling
+  SwarmUI — check injection before a batch, compare against asset meta.
+- `list_panel_variants(project, panel)` lists every historical generation
+  for a panel (url/seed/time); rebind = `patch_panel` `image` to one url.
+- Long batch gone sideways? `cancel_job` (pending items never start, running
+  ones finish, done items kept) then `retry_job(indices)` for the failures.
 
 **Reader test at the end**: open the exported PDF and flip through WITHOUT
 the script. Narrate what you understand per page; anything you hesitate on

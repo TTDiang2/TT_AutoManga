@@ -147,11 +147,13 @@ async def generate_image(
         prompt_format: Optional[str] = None,
         init_image: Optional[str] = None,
         init_creativity: Optional[float] = None,
-        mask_image: Optional[str] = None) -> Dict[str, Any]:
+        mask_image: Optional[str] = None,
+        dry_run: bool = False) -> Dict[str, Any]:
     """Generate one image via SwarmUI. init_image (asset URL / data URL,
     creativity 0-1) runs img2img for continuity. variants 1-4 = N seeds;
     apply_variant picks which one binds to the panel. Returns asset URLs
-    plus generation metadata (seed, prompt, alpha method)."""
+    plus generation metadata (seed, prompt, alpha method). dry_run=true
+    returns the exact prompt/injection plan WITHOUT generating (QC check)."""
     body: Dict[str, Any] = {"prompt": prompt, "negative_prompt": negative_prompt,
                             "remove_background": remove_background,
                             "variants": variants, "apply_variant": apply_variant,
@@ -168,6 +170,8 @@ async def generate_image(
             body[k] = v
     if not inject_characters:
         body["inject_characters"] = False
+    if dry_run:
+        body["dry_run"] = True
     return await _call("POST", "/api/agent/generate", json=body)
 
 
@@ -184,6 +188,27 @@ async def generate_batch(jobs: List[Dict[str, Any]],
 async def get_job(job_id: str) -> Dict[str, Any]:
     """Batch job status; items carry per-image results or error strings."""
     return await _call("GET", f"/api/agent/jobs/{job_id}")
+
+
+async def cancel_job(job_id: str) -> Dict[str, Any]:
+    """Cooperatively cancel a batch job: pending items never start, running
+    ones finish naturally, done items are kept. Idempotent."""
+    return await _call("POST", f"/api/agent/jobs/{job_id}/cancel")
+
+
+async def retry_job(job_id: str,
+                    indices: Optional[List[int]] = None) -> Dict[str, Any]:
+    """Re-run failed items of a batch job from their stored payloads.
+    indices = subset of failed item indices; omit to retry every error."""
+    body = {"indices": indices} if indices is not None else {}
+    return await _call("POST", f"/api/agent/jobs/{job_id}/retry", json=body)
+
+
+async def list_panel_variants(project_id: str, panel_id: str) -> Dict[str, Any]:
+    """All historical generations for one panel (newest first). Rebinding =
+    PATCH the panel's `image` to one of the listed urls."""
+    return await _call(
+        "GET", f"/api/agent/projects/{project_id}/panels/{panel_id}/variants")
 
 
 async def get_asset(asset_id: str) -> Dict[str, Any]:
@@ -251,6 +276,24 @@ async def build_page(project_id: str,
 
 async def delete_page(project_id: str, page_id: str) -> Dict[str, Any]:
     return await _call("DELETE", f"/api/agent/projects/{project_id}/pages/{page_id}")
+
+
+async def rebuild_page(project_id: str, page_id: str, template: Dict[str, Any],
+                       panel_ids: Optional[List[str]] = None,
+                       reading: str = "rtl", dynamic: bool = False,
+                       bubbles: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Rebuild one page in place: same page id and order; hand-added
+    overlays (page-image / text SFX) and locked elements survive layered on
+    top; template slots, panel fills and auto bubbles regenerate."""
+    body: Dict[str, Any] = {"template": template, "reading": reading,
+                            "dynamic": dynamic}
+    if panel_ids is not None:
+        body["panel_ids"] = panel_ids
+    if bubbles is not None:
+        body["bubbles"] = bubbles
+    return await _call("POST",
+                       f"/api/agent/projects/{project_id}/pages/{page_id}/rebuild",
+                       json=body)
 
 
 async def reorder_pages(project_id: str, page_ids: List[str]) -> Dict[str, Any]:

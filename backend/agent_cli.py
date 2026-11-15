@@ -8,9 +8,14 @@ Examples:
     python -m backend.agent_cli new "My Comic"
     python -m backend.agent_cli set-panels <pid> panels.json
     python -m backend.agent_cli gen <pid> panel_1 "1girl, rain" --variants 2
+    python -m backend.agent_cli gen <pid> panel_1 "..." --dry-run   (QC: plan only)
     python -m backend.agent_cli batch jobs.json
     python -m backend.agent_cli job <job_id>
+    python -m backend.agent_cli job-cancel <job_id>
+    python -m backend.agent_cli job-retry <job_id> --indices 1,3
+    python -m backend.agent_cli variants <pid> panel_1
     python -m backend.agent_cli pages <pid> spec.json
+    python -m backend.agent_cli rebuild <pid> <page_id> spec.json
     python -m backend.agent_cli preview <pid> <page_id> -o page1.png --scale 2
     python -m backend.agent_cli export <pid> --format both
 """
@@ -78,12 +83,31 @@ def main(argv=None):
                     help="request transparent background (SwarmUI removebackground)")
     sp.add_argument("--seed", type=int)
     sp.add_argument("--variants", type=int, default=1)
+    sp.add_argument("--dry-run", action="store_true",
+                    help="print the exact prompt/injection plan without generating")
 
     sp = sub.add_parser("batch")
     sp.add_argument("jobs_file",
                     help="JSON file: {\"project_id\": ..., \"concurrency\": 1, \"jobs\": [...]}")
 
     sub.add_parser("job").add_argument("job_id")
+
+    sp = sub.add_parser("job-cancel")
+    sp.add_argument("job_id")
+
+    sp = sub.add_parser("job-retry")
+    sp.add_argument("job_id")
+    sp.add_argument("--indices", help="comma-separated failed item indices (default: all)")
+
+    sp = sub.add_parser("variants")
+    sp.add_argument("project_id")
+    sp.add_argument("panel_id")
+
+    sp = sub.add_parser("rebuild")
+    sp.add_argument("project_id")
+    sp.add_argument("page_id")
+    sp.add_argument("spec_file",
+                    help="JSON: {\"template\": {...}, \"panel_ids\": [...], ...}")
 
     sp = sub.add_parser("pages")
     sp.add_argument("project_id")
@@ -126,12 +150,28 @@ def main(argv=None):
                 "variants": args.variants}
         if args.seed is not None:
             body["seed"] = args.seed
+        if args.dry_run:
+            body["dry_run"] = True
         _print(_request("POST", "/api/agent/generate", body))
     elif args.cmd == "batch":
         _print(_request("POST", "/api/agent/generate-batch",
                         _read_json_file(args.jobs_file)))
     elif args.cmd == "job":
         _print(_request("GET", f"/api/agent/jobs/{args.job_id}"))
+    elif args.cmd == "job-cancel":
+        _print(_request("POST", f"/api/agent/jobs/{args.job_id}/cancel"))
+    elif args.cmd == "job-retry":
+        body = {}
+        if args.indices:
+            body["indices"] = [int(x) for x in args.indices.split(",")]
+        _print(_request("POST", f"/api/agent/jobs/{args.job_id}/retry", body))
+    elif args.cmd == "variants":
+        _print(_request("GET",
+                        f"/api/agent/projects/{args.project_id}/panels/{args.panel_id}/variants"))
+    elif args.cmd == "rebuild":
+        _print(_request("POST",
+                        f"/api/agent/projects/{args.project_id}/pages/{args.page_id}/rebuild",
+                        _read_json_file(args.spec_file)))
     elif args.cmd == "pages":
         _print(_request("POST", f"/api/agent/projects/{args.project_id}/pages",
                         _read_json_file(args.spec_file)))
