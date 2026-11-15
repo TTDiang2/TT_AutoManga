@@ -6,6 +6,7 @@ import {
   FiImage, FiZap, FiLayout, FiScissors, FiLayers,
 } from 'react-icons/fi';
 import { useComposerStore, TEMPLATES } from '../../store/composerStore';
+import { TemplateBrowser } from './TemplateBrowser';
 import { useProjectStore } from '../../store/projectStore';
 import { useTranslation } from '../../hooks/useTranslation';
 import { toast } from '../../store/toastStore';
@@ -114,6 +115,7 @@ export function ComposerTab() {
     setCurrentPage,
     duplicatePage,
     applyTemplateToPage,
+    applyTemplateData,
     setActiveTool,
     setActiveBubbleType,
     setZoom,
@@ -225,9 +227,15 @@ export function ComposerTab() {
     });
   };
 
-  // heuristic auto-pagination from the agent API: chunk imaged panels into
-  // pages and append them, then reload the project's pages
-  const autoPaginate = async () => {
+  // heuristic auto-pagination from the agent API (E-6 two-step): first a
+  // dry-run plan the user confirms, then apply — warnings from assembly
+  // are surfaced inline (C-4) instead of being swallowed.
+  const [planPreview, setPlanPreview] = useState<Array<{
+    index: number; name: string; template: { id: string }; panel_ids: string[];
+  }> | null>(null);
+  const [planWarnings, setPlanWarnings] = useState<string[]>([]);
+
+  const previewPlan = async () => {
     if (!currentProjectId || paginating) return;
     setPaginating(true);
     const say = (msg: string) => {
@@ -238,7 +246,7 @@ export function ComposerTab() {
       const resp = await fetch(`/api/agent/projects/${currentProjectId}/plan-pages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ apply: true, panels_per_page: 4 }),
+        body: JSON.stringify({ apply: false, panels_per_page: 4 }),
       });
       if (!resp.ok) {
         console.error('plan-pages failed:', resp.status);
@@ -246,6 +254,43 @@ export function ComposerTab() {
         return;
       }
       const data = await resp.json();
+      if (!data.plan?.length) {
+        say(t.composer.autoPagesEmpty || 'Generate panel art first');
+        return;
+      }
+      setPlanPreview(data.plan);
+    } catch (e) {
+      console.error('plan preview failed:', e);
+      say(t.composer.autoPagesFailed || 'Auto pages failed');
+    } finally {
+      setPaginating(false);
+    }
+  };
+
+  const confirmPlan = async () => {
+    if (!currentProjectId || paginating) return;
+    setPaginating(true);
+    const say = (msg: string) => {
+      setSaveMsg(msg);
+      setTimeout(() => setSaveMsg(''), 4000);
+    };
+    try {
+      const resp = await fetch(`/api/agent/projects/${currentProjectId}/plan-pages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apply: true, panels_per_page: 4 }),
+      });
+      if (!resp.ok) {
+        say(`${t.composer.autoPagesFailed || 'Auto pages failed'} (HTTP ${resp.status})`);
+        return;
+      }
+      const data = await resp.json();
+      setPlanPreview(null);
+      // C-4: assembly warnings (unplaced panels, missing art, slot-order
+      // traps) become visible instead of lost
+      const warns: string[] = (data.plan || [])
+        .flatMap((p: { warnings?: string[] }) => p.warnings || []);
+      setPlanWarnings(warns);
       if (!data.pages_added) {
         say(t.composer.autoPagesEmpty || 'Generate panel art first');
         return;
@@ -258,7 +303,7 @@ export function ComposerTab() {
           .replace('{n}', String(data.pages_added)));
       }
     } catch (e) {
-      console.error('auto-paginate failed:', e);
+      console.error('plan apply failed:', e);
       say(t.composer.autoPagesFailed || 'Auto pages failed');
     } finally {
       setPaginating(false);
@@ -388,6 +433,25 @@ export function ComposerTab() {
       applyUserTemplate(currentPageId, tplId);
     } else {
       applyTemplateToPage(currentPageId, value);
+    }
+  };
+
+  // C-2: thumbnail browser replaces the bare select as the primary picker.
+  const [showTplBrowser, setShowTplBrowser] = useState(false);
+  const handlePickTemplate = async (entry: { template_id: string; kind: string }) => {
+    if (!currentPageId) return;
+    if (entry.kind === 'user') {
+      applyUserTemplate(currentPageId, entry.template_id);
+      return;
+    }
+    try {
+      const r = await fetch(`/api/agent/templates/${entry.template_id}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      applyTemplateData(currentPageId, d.template);
+    } catch {
+      // offline fallback: the hardcoded 20-template set (C-3 兜底)
+      applyTemplateToPage(currentPageId, entry.template_id);
     }
   };
 
@@ -541,6 +605,18 @@ export function ComposerTab() {
                       }}
                     />
                   ))}
+                {/* E-6: backend-rendered thumbnail — pixel-identical to
+                    export, real panel art instead of gray boxes. Falls back
+                    to the CSS slots above for unsaved pages / offline. */}
+                {currentProjectId && (
+                  <img
+                    className="composer-page-thumb-render"
+                    src={`/api/agent/projects/${currentProjectId}/pages/${page.id}/preview.png?scale=0.15`}
+                    alt=""
+                    loading="lazy"
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                  />
+                )}
               </div>
               <div className="composer-page-thumb-label">{page.name}</div>
               <div className="composer-page-thumb-actions">
@@ -566,7 +642,7 @@ export function ComposerTab() {
         </button>
         <button
           className="composer-add-page-btn"
-          onClick={autoPaginate}
+          onClick={previewPlan}
           disabled={!currentProjectId || paginating}
           title={t.composer.autoPaginate || 'Auto Pages'}
         >
@@ -631,29 +707,19 @@ export function ComposerTab() {
           )}
 
           <div className="composer-toolbar-group">
-            <select
+            <button
               className="composer-template-select"
-              value={currentPage?.templateId || 'blank'}
-              onChange={handleTemplateChange}
+              onClick={() => setShowTplBrowser(true)}
               aria-label={t.composer.templates}
+              title={t.composer.browseTemplates || 'Browse templates'}
             >
-              <optgroup label={t.composer.builtInTemplates || 'Built-in'}>
-                {TEMPLATES.map(tmpl => (
-                  <option key={tmpl.id} value={tmpl.id}>
-                    {language === 'zh' ? tmpl.nameZh : tmpl.name}
-                  </option>
-                ))}
-              </optgroup>
-              {userTemplates.length > 0 && (
-                <optgroup label={t.composer.userTemplates || 'My Templates'}>
-                  {userTemplates.map(tmpl => (
-                    <option key={tmpl.id} value={`user:${tmpl.id}`}>
-                      {tmpl.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
+              {currentPage?.templateId || 'blank'}
+              <span className="composer-template-slots">
+                {(currentPage?.elements.filter(
+                  el => el.type === 'image-slot' || el.type === 'image'
+                ).length) || 0}
+              </span>
+            </button>
             <button
               className="composer-tool-btn composer-add-frame-btn"
               title={t.composer.addFrame || 'Add Frame'}
@@ -942,6 +1008,54 @@ export function ComposerTab() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+      {showTplBrowser && (
+        <TemplateBrowser
+          onClose={() => setShowTplBrowser(false)}
+          onPick={handlePickTemplate}
+        />
+      )}
+      {planPreview && (
+        <div className="tpl-browser-overlay" onClick={() => setPlanPreview(null)} role="presentation">
+          <div className="tpl-browser" onClick={e => e.stopPropagation()}>
+            <div className="tpl-browser-header">
+              <strong>{t.composer.planPreviewTitle || 'Planned pages — confirm to apply'}</strong>
+              <button className="tpl-browser-close" onClick={() => setPlanPreview(null)} aria-label="close">
+                <FiX size={16} />
+              </button>
+            </div>
+            <div className="plan-preview-list">
+              {planPreview.map(p => (
+                <div key={p.index} className="plan-preview-row">
+                  <span className="plan-preview-idx">#{p.index}</span>
+                  <span className="plan-preview-tpl">{p.template?.id || 'blank'}</span>
+                  <span className="plan-preview-panels">
+                    {(t.composer.planPanels || '{n} panels').replace('{n}', String(p.panel_ids?.length || 0))}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+              <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setPlanPreview(null)}>
+                {t.composer.cancel || 'Cancel'}
+              </button>
+              <button className="btn btn-primary" style={{ flex: 1 }} disabled={paginating} onClick={confirmPlan}>
+                {t.composer.planApply || 'Apply plan'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {planWarnings.length > 0 && (
+        <div className="plan-warnings" role="alert">
+          <div className="plan-warnings-header">
+            <strong>{(t.composer.planWarnings || 'Assembly warnings ({n})').replace('{n}', String(planWarnings.length))}</strong>
+            <button onClick={() => setPlanWarnings([])} aria-label="dismiss"><FiX size={12} /></button>
+          </div>
+          <ul>
+            {planWarnings.map((w, i) => <li key={i}>{w}</li>)}
+          </ul>
         </div>
       )}
     </div>

@@ -354,13 +354,18 @@ Each maps 1:1 to the API path documented above
 ## 9. Optional: storyboard via backend LLM
 
 If you don't want to write panels yourself, `POST /api/agent/storyboard`
-`{project_id, text, detail_level 1-5, replace}` runs the configured
-OpenAI-compatible LLM and stores the resulting panels. The project bible
-(see step 4) is injected into the storyboard system prompt, so the LLM
-keeps continuity with earlier chapters. With `replace: false` the new
-panels are appended (ids renumbered to avoid collisions with the kept
-panels). You lose creative control over scene wording — most agents
-should write panels directly (step 2 of the golden path) and skip this.
+`{project_id, text, detail_level 1-5, replace, mode, outline}` runs the
+configured OpenAI-compatible LLM and stores the resulting panels. The
+project bible (see step 4) is injected into the storyboard system prompt,
+so the LLM keeps continuity with earlier chapters. With `replace: false`
+the new panels are appended (ids renumbered to avoid collisions with the
+kept panels). Two-step authoring (E-8): `mode:"outline"` returns
+scene-level summaries for confirmation without storing anything;
+`mode:"expand"` + `outline:[{scene, characters}, ...]` expands confirmed
+scenes into panels and stores them. Default `mode:"single"` is the
+original one-shot behavior. You lose creative control over scene wording —
+most agents should write panels directly (step 2 of the golden path) and
+skip this.
 
 ## 10. Making a comic a stranger can READ (craft rules)
 

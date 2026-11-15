@@ -61,6 +61,9 @@ function genRows(
 }
 
 const M = 2; // default margin %
+// C-2 localStorage keys: template favorites + recently used
+const FAV_KEY = 'automanga.tplFavorites';
+const RECENT_KEY = 'automanga.tplRecent';
 const G = 2; // default gap %
 
 const TEMPLATES: ComposerTemplate[] = [
@@ -252,6 +255,9 @@ interface ComposerStore {
   duplicatePage: (pageId: string) => void;
   reorderPages: (fromIdx: number, toIdx: number) => void;
   applyTemplateToPage: (pageId: string, templateId: string) => void;
+  applyTemplateData: (pageId: string,
+                      template: { id: string; name?: string; width: number;
+                                  height: number; elements: unknown[] }) => void;
   /** Apply a user-saved template (by id) to the given page. */
   applyUserTemplate: (pageId: string, templateId: string) => void;
 
@@ -446,6 +452,29 @@ export const useComposerStore = create<ComposerStore>()((set, get) => ({
       ),
       selectedElementId: null,
     }));
+  },
+
+  applyTemplateData: (pageId, template) => {
+    // C-2/C-3: geometry fetched from the server catalog (builtin/diagonal/
+    // legacy/webtoon/dynamic) — one source of truth, no more hardcoded drift.
+    if (!template) return;
+    get()._pushHistory();
+    const newElements = templateToElements(template as unknown as ComposerTemplate);
+    set(state => ({
+      pages: state.pages.map(p =>
+        p.id === pageId
+          ? { ...p, templateId: template.id, elements: newElements,
+              width: template.width, height: template.height }
+          : p
+      ),
+      selectedElementId: null,
+    }));
+    // recent templates (C-2): newest first, unique, capped
+    try {
+      const recent: string[] = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      const next = [template.id, ...recent.filter(id => id !== template.id)].slice(0, 6);
+      localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    } catch { /* private mode etc. */ }
   },
 
   applyUserTemplate: (pageId, templateId) => {

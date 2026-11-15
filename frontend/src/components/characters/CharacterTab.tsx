@@ -279,7 +279,9 @@ export function CharacterTab() {
                 />
               </div>
               <div style={{ marginBottom: '12px' }}>
-                <label style={{ display: 'block', marginBottom: '4px', fontSize: '13px' }}>{t.characters.appearance}</label>
+                <label style={{ display: 'block', marginBottom: '4px', fontSize: '13px' }}>
+                  {t.characters.appearance}
+                </label>
                 <textarea
                   className="input"
                   style={{ width: '100%' }}
@@ -288,6 +290,13 @@ export function CharacterTab() {
                   onChange={e => setEditForm({ ...editForm, appearance: e.target.value })}
                   placeholder={t.characters.appearancePlaceholder}
                 />
+                {/* P1-7: make the injection semantics explicit — this field
+                    IS the prompt block appended for every panel listing the
+                    character (prompting.py injects it verbatim). */}
+                <span style={{ display: 'block', marginTop: '4px', fontSize: '12px', color: 'var(--text-muted, #888)' }}>
+                  {t.characters.appearanceHint ||
+                    'This text is injected verbatim into every image prompt for panels featuring this character — keep it a rigid, reusable descriptor block.'}
+                </span>
               </div>
               <div className="flex gap-sm">
                 <button className="btn btn-primary" onClick={handleSave}>{t.characters.save}</button>

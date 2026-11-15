@@ -144,6 +144,70 @@ conversations, chases, embraces). Novel text:
         except Exception as e:
             return {"panels": [], "error": str(e)}
 
+    async def generate_outline(self, text: str, detail_level: int,
+                               bible: Optional[str] = None) -> Dict[str, Any]:
+        """E-8 outline step: scene-level summary (one sentence + characters
+        per scene) for human/agent confirmation BEFORE panel expansion."""
+        detail_prompts = {
+            1: "Extract 1-2 key scenes.",
+            2: "Extract 3-4 main scenes.",
+            3: "Extract 5-6 key scenes.",
+            4: "Extract 7-8 scenes including character interactions.",
+            5: "Extract 10+ scenes, including specific actions and emotions.",
+        }
+        prompt = f"""{detail_prompts.get(detail_level, detail_prompts[3])}
+
+Return ONLY a JSON array of scene outlines (no other text):
+[
+  {{"scene": "one-sentence scene summary", "characters": ["char1", "char2"]}},
+  ...
+]
+
+Novel text:
+{text}
+"""
+        messages = [{"role": "user", "content": prompt}]
+        from ..prompting import bible_system_suffix
+        system = self.storyboard_system_prompt + bible_system_suffix(bible)
+        try:
+            result = await self.chat_completion(messages, system_prompt=system)
+            import json as _json
+            import re as _re
+            content = result["choices"][0]["message"]["content"]
+            m = _re.search(r'\[[\s\S]*\]', content)
+            return {"outline": _json.loads(m.group()) if m else []}
+        except Exception as e:
+            return {"outline": [], "error": str(e)}
+
+    async def expand_outline(self, outline: list,
+                             bible: Optional[str] = None) -> Dict[str, Any]:
+        """E-8 expand step: confirmed scene outlines -> full storyboard
+        panels (same schema as generate_storyboard)."""
+        import json as _json
+        import re as _re
+        prompt = f"""Expand each scene outline into exactly one storyboard
+panel (ONE illustrated moment per panel — never a montage or comic page).
+
+Return ONLY a JSON array with this exact structure (no other text):
+[
+  {{"id": "panel_1", "scene": "scene description", "characters": ["char1", "char2"], "dialogue": "optional dialogue", "shot": "wide|medium|close-up|extreme-close-up|splash", "composition": "optional preset id (e.g. duo-face-to-face, solo-wide)"}},
+  ...
+]
+
+Scene outlines to expand (keep order, one panel per scene):
+{_json.dumps(outline, ensure_ascii=False)}
+"""
+        messages = [{"role": "user", "content": prompt}]
+        from ..prompting import bible_system_suffix
+        system = self.storyboard_system_prompt + bible_system_suffix(bible)
+        try:
+            result = await self.chat_completion(messages, system_prompt=system)
+            content = result["choices"][0]["message"]["content"]
+            m = _re.search(r'\[[\s\S]*\]', content)
+            return {"panels": _json.loads(m.group()) if m else []}
+        except Exception as e:
+            return {"panels": [], "error": str(e)}
+
     async def enhance_prompt(self, scene_description: str, mode: str,
                              bible: Optional[str] = None) -> Dict[str, Any]:
         if mode == "turbo":

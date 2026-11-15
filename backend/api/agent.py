@@ -209,9 +209,14 @@ async def list_panel_variants(project_id: str, panel_id: str):
 
 class StoryboardRequest(BaseModel):
     project_id: str
-    text: str
+    text: str = ""                   # required for single/outline modes
     detail_level: int = 3
     replace: bool = True
+    # E-8 two-step authoring: "outline" returns scene-level summaries for
+    # confirmation; "expand" turns a confirmed outline into panels and stores
+    # them (same append/replace semantics as single). Default: single step.
+    mode: str = "single"
+    outline: Optional[List[Dict[str, Any]]] = None   # expand-mode input
     endpoint: Optional[str] = None
     api_key: Optional[str] = None
     model: Optional[str] = None
@@ -219,8 +224,14 @@ class StoryboardRequest(BaseModel):
 
 @router.post("/storyboard")
 async def agent_storyboard(req: StoryboardRequest):
-    if not req.text.strip():
+    if req.mode not in ("single", "outline", "expand"):
+        raise HTTPException(status_code=400,
+                            detail="mode must be single|outline|expand")
+    if req.mode in ("single", "outline") and not req.text.strip():
         raise HTTPException(status_code=400, detail="Text cannot be empty")
+    if req.mode == "expand" and not req.outline:
+        raise HTTPException(status_code=400,
+                            detail="expand mode requires the outline to expand")
     project = _load_or_404(req.project_id)
 
     llm_client.reload_from_settings()
@@ -232,9 +243,23 @@ async def agent_storyboard(req: StoryboardRequest):
     if req.model:
         llm_client.update_config(model=req.model)
 
-    result = await llm_client.generate_storyboard(
-        req.text, req.detail_level,
-        bible=bible_text(project))
+    if req.mode == "outline":
+        result = await llm_client.generate_outline(
+            req.text, req.detail_level, bible=bible_text(project))
+        if result.get("error"):
+            raise HTTPException(status_code=502, detail=f"LLM: {result['error']}")
+        outline = result.get("outline") or []
+        if not outline:
+            raise HTTPException(status_code=502, detail="LLM returned no scenes")
+        return {"mode": "outline", "outline": outline}
+
+    if req.mode == "expand":
+        result = await llm_client.expand_outline(
+            req.outline or [], bible=bible_text(project))
+    else:
+        result = await llm_client.generate_storyboard(
+            req.text, req.detail_level,
+            bible=bible_text(project))
     if result.get("error"):
         raise HTTPException(status_code=502,
                             detail=f"LLM: {result['error']}")
@@ -811,6 +836,20 @@ async def template_thumbnail_png(template_id: str, scale: float = 0.2):
                     headers={"Cache-Control": "public, max-age=86400"})
 
 
+@router.get("/templates/{template_id}")
+async def get_template_geometry(template_id: str):
+    """Full geometry of one builtin/diagonal/legacy/dynamic template — the
+    frontend template browser fetches this on selection (the catalog lists
+    only briefs)."""
+    from ..composer_builtins import get_template
+    t = get_template(template_id)
+    if not t:
+        raise HTTPException(status_code=404, detail="Template not found")
+    t = dict(t)
+    t.pop("_kind", None)
+    return {"template": t}
+
+
 @router.get("/assets/{asset_id}")
 async def get_asset(asset_id: str):
     """Generation-time metadata for one asset (prompt, seed, model, alpha
@@ -1115,7 +1154,7 @@ async def plan_pages(project_id: str, req: PlanPagesRequest):
     pages_added = 0
     if req.apply and plan:
         for entry in plan:
-            page, _warnings = build_page(
+            page, warnings = build_page(
                 {"template": entry["template"], "name": entry["name"],
                  "panel_ids": entry["panel_ids"], "reading": req.reading,
                  "bubbles": req.bubbles, "dynamic": req.dynamic},
@@ -1124,6 +1163,7 @@ async def plan_pages(project_id: str, req: PlanPagesRequest):
             page["order"] = len(pages)
             pages.append(page)
             entry["page_id"] = page["id"]
+            entry["warnings"] = warnings   # C-4: surfaced by the UI
             pages_added += 1
         storage.save_project(project)
     return {"plan": plan, "applied": req.apply, "pages_added": pages_added}

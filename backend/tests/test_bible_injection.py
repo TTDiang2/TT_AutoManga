@@ -130,6 +130,57 @@ class TestEnhanceBible:
         assert "STORY BIBLE" not in captured["system_prompt"]
 
 
+class TestStoryboardTwoStep:
+    """E-8: outline → 确认 → expand；默认单步行为不变。"""
+
+    def test_outline_mode_returns_scenes(self, client):
+        tc, captured = client
+        pid = _mk_project(tc)
+        r = tc.post("/api/agent/storyboard", json={
+            "project_id": pid, "text": "正文", "mode": "outline"})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["mode"] == "outline"
+        assert isinstance(body["outline"], list) and body["outline"]
+        assert "scene" in body["outline"][0]
+        # nothing stored
+        proj = tc.get(f"/api/agent/projects/{pid}").json()["project"]
+        assert len(proj["panels"]) == 1
+        # bible still injected into the outline system prompt
+        assert BIBLE in captured["system_prompt"]
+
+    def test_expand_mode_stores_panels(self, client):
+        tc, _ = client
+        pid = _mk_project(tc)
+        outline = [{"scene": "场景一", "characters": ["小雪"]},
+                   {"scene": "场景二", "characters": []}]
+        r = tc.post("/api/agent/storyboard", json={
+            "project_id": pid, "mode": "expand", "outline": outline})
+        assert r.status_code == 200, r.text
+        panels = r.json()["panels"]
+        # default replace=True → only the expanded panels remain (mock LLM
+        # emits one canned panel)
+        assert len(panels) == 1
+        assert panels[0]["scene"] == "new scene"
+        # and the stored project carries them
+        proj = tc.get(f"/api/agent/projects/{pid}").json()["project"]
+        assert proj["panels"][0]["scene"] == "new scene"
+
+    def test_expand_requires_outline(self, client):
+        tc, _ = client
+        pid = _mk_project(tc)
+        r = tc.post("/api/agent/storyboard", json={
+            "project_id": pid, "mode": "expand"})
+        assert r.status_code == 400
+
+    def test_invalid_mode_400(self, client):
+        tc, _ = client
+        pid = _mk_project(tc)
+        r = tc.post("/api/agent/storyboard", json={
+            "project_id": pid, "text": "x", "mode": "wat"})
+        assert r.status_code == 400
+
+
 class TestBibleAppend:
     def test_append_concatenates(self, client):
         tc, _ = client

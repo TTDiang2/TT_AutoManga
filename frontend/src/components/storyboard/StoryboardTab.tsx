@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ProjectSettingsPanel } from './ProjectSettingsPanel';
 import { FiPlus, FiTrash2, FiMove, FiEdit2, FiCheck, FiX, FiFileText } from 'react-icons/fi';
 import { 
   DndContext, 
@@ -228,6 +229,7 @@ export function StoryboardTab() {
 
   return (
     <div className="storyboard-tab">
+      <ProjectSettingsPanel />
       <div className="input-section">
         <textarea
           className="input textarea novel-input"
