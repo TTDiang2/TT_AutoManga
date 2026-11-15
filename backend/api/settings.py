@@ -103,6 +103,12 @@ async def update_settings(update: FullSettingsUpdate):
         if update.swarmui:
             if update.swarmui.address is not None:
                 config.settings.swarmui.address = update.swarmui.address
+                # the singleton read its address once at import time; keep it
+                # in sync so address changes take effect without a restart
+                # (P0-1 review: the old UI generate endpoint used to be the
+                # only runtime sync point)
+                from ..core.swarmui_client import swarm_client
+                swarm_client.update_address(update.swarmui.address)
             if update.swarmui.activePresetId is not None:
                 config.settings.swarmui.activePresetId = update.swarmui.activePresetId
             if update.swarmui.presets is not None:
@@ -168,33 +174,40 @@ async def test_llm(req: TestLLMRequest):
     from ..core.openai_client import client as llm
 
     llm.reload_from_settings()
-    if req.endpoint:
-        llm.update_config(endpoint=req.endpoint)
-    # the frontend echoes the masked key from GET /api/settings/; only a
-    # freshly typed key overrides the stored one
-    if req.api_key is not None and not is_masked_api_key(req.api_key):
-        llm.update_config(api_key=req.api_key)
-    if req.model:
-        llm.update_config(model=req.model)
-
-    started = time.monotonic()
+    # the probe overrides the singleton for its own request; restore
+    # afterwards so the shared client is never left with test values
+    # (every consumer reloads today, but relying on that is fragile)
+    saved = (llm.endpoint, llm.api_key, llm.model)
     try:
-        result = await llm.chat_completion(
-            [{"role": "user", "content": "Reply with the single word: pong"}],
-            temperature=0)
-        content = ""
+        if req.endpoint:
+            llm.update_config(endpoint=req.endpoint)
+        # the frontend echoes the masked key from GET /api/settings/; only a
+        # freshly typed key overrides the stored one
+        if req.api_key is not None and not is_masked_api_key(req.api_key):
+            llm.update_config(api_key=req.api_key)
+        if req.model:
+            llm.update_config(model=req.model)
+
+        started = time.monotonic()
         try:
-            content = (result.get("choices") or [{}])[0].get(
-                "message", {}).get("content") or ""
-        except Exception:
-            pass
-        return {"connected": True, "model": llm.model or "",
-                "reply": content.strip()[:80],
-                "latency_ms": int((time.monotonic() - started) * 1000)}
-    except Exception as e:
-        msg = str(e)
-        if llm.api_key and llm.api_key in msg:
-            msg = msg.replace(llm.api_key, "****")
-        return {"connected": False, "model": llm.model or "",
-                "error": msg[:300],
-                "latency_ms": int((time.monotonic() - started) * 1000)}
+            result = await llm.chat_completion(
+                [{"role": "user", "content": "Reply with the single word: pong"}],
+                temperature=0)
+            content = ""
+            try:
+                content = (result.get("choices") or [{}])[0].get(
+                    "message", {}).get("content") or ""
+            except Exception:
+                pass
+            return {"connected": True, "model": llm.model or "",
+                    "reply": content.strip()[:80],
+                    "latency_ms": int((time.monotonic() - started) * 1000)}
+        except Exception as e:
+            msg = str(e)
+            if llm.api_key and llm.api_key in msg:
+                msg = msg.replace(llm.api_key, "****")
+            return {"connected": False, "model": llm.model or "",
+                    "error": msg[:300],
+                    "latency_ms": int((time.monotonic() - started) * 1000)}
+    finally:
+        llm.endpoint, llm.api_key, llm.model = saved

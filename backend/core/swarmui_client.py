@@ -139,17 +139,21 @@ class SwarmUIClient:
         #   - 官方 SFT（无 turbo）：50 步 / CFG 3 的 flow-matching 模型
         # 把蒸馏配方套到 SFT 上会得到一张雾化的废图（实测：细节全失、像没跑完），
         # 反过来 SFT 配方套到 turbo 上会过曝。这里按模型名做一次纠偏，
-        # 用户显式给足步数/CFG 时不干预。
+        # 用户显式给足步数/CFG 时不干预。纠偏后的实际值随响应回传
+        # （effective_steps / effective_cfg_scale），调用方嵌入元数据时
+        # 必须用它们，否则 PNG 配方与实际生成不符、不可复现。
         _m = eff_model.lower()
         if "moss" in _m and "turbo" not in _m:
             if steps is None or steps < 20:
                 steps = 30
             if cfg_scale is None or cfg_scale < 2.0:
                 cfg_scale = 3.0
+        eff_steps = steps or swarmsettings.currentSteps or 20
+        eff_cfg = cfg_scale or swarmsettings.currentCfgScale or 7.0
 
         if not await self.ensure_session():
             return {"success": False, "error": "Failed to get SwarmUI session"}
-        
+
         full_prompt = self.build_prompt_with_loras(prompt, loras or swarmsettings.currentLoras)
         
         payload: Dict[str, Any] = {
@@ -160,8 +164,8 @@ class SwarmUIClient:
             "model": eff_model,
             "width": width or swarmsettings.currentWidth or 1024,
             "height": height or swarmsettings.currentHeight or 1024,
-            "cfgscale": cfg_scale or swarmsettings.currentCfgScale or 7.0,
-            "steps": steps or swarmsettings.currentSteps or 20,
+            "cfgscale": eff_cfg,
+            "steps": eff_steps,
             "seed": seed if seed is not None else -1,
             "donotsave": True,
             "removebackground": remove_background,
@@ -216,13 +220,21 @@ class SwarmUIClient:
                 images = result.get("images", [])
                 if images:
                     image_path = images[0]
+                    # effective generation parameters: callers embedding
+                    # reproducibility metadata MUST use these (the MOSS SFT
+                    # correction above may have changed steps/cfg before the
+                    # actual request)
+                    effective = {"effective_steps": eff_steps,
+                                 "effective_cfg_scale": eff_cfg,
+                                 "effective_model": eff_model}
 
                     # If image_path is a data URL or extremely long, skip download and return path directly
                     if image_path.startswith('data:') or len(image_path) > 1000:
                         return {
                             "success": True,
                             "image": image_path if image_path.startswith('data:') else f"data:image/png;base64,{image_path}",
-                            "path": image_path[:100] + "..." if len(image_path) > 100 else image_path
+                            "path": image_path[:100] + "..." if len(image_path) > 100 else image_path,
+                            **effective,
                         }
 
                     async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as img_client:
@@ -235,7 +247,8 @@ class SwarmUIClient:
                             return {
                                 "success": True,
                                 "image": f"data:image/png;base64,{img_base64}",
-                                "path": image_path
+                                "path": image_path,
+                                **effective,
                             }
                         return {"success": False, "error": f"Failed to download image: {img_response.status_code}"}
                 return {"success": False, "error": "No images in response"}

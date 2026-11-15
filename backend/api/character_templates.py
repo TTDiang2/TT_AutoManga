@@ -118,6 +118,10 @@ async def generate_character_image(req: GenerateCharacterImageRequest):
         "project_id": req.project_id,
         "apply_to_panel": False,
         "kind": "character",
+        # a character reference sheet is model-neutral: no project style /
+        # character blocks injected (explicit, so callers get deterministic
+        # behavior regardless of the project they pass in)
+        "inject_characters": False,
     }
     try:
         out = await _do_generate(payload)

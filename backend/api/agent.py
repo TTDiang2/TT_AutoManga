@@ -25,7 +25,7 @@ from ..prompting import bible_text
 from ..core.config import settings, is_masked_api_key
 from ..core.openai_client import client as llm_client
 from ..core.swarmui_client import swarm_client
-from ..jobs import create_job, job_snapshot, run_job
+from ..jobs import create_job, job_snapshot, run_job, cancel_job, retry_failed
 from ..render import render_page
 from ..render.export_service import export_pages
 from ..render.resolve import make_resolver
@@ -265,6 +265,9 @@ class GenerateRequest(BaseModel):
                                           # semantics follow SwarmUI
     # --- automatic prompt injection (project style + character blocks) ---
     inject_characters: bool = True
+    # E-3: compute and return the exact prompt that WOULD be generated
+    # (injection included) without calling SwarmUI or persisting anything.
+    dry_run: bool = False
 
 
 def _ref_to_dataurl(ref: str) -> Optional[str]:
@@ -315,8 +318,11 @@ def _embed_png_parameters(img_bytes: bytes, meta: Dict[str, Any]) -> bytes:
         return img_bytes
 
 
-async def _do_generate(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Core single-request generation shared by /generate and /generate-batch."""
+def _prepare_generation(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Front half of a generation request: validation, model/lora resolution,
+    img2img refs, and automatic prompt injection. Pure computation — never
+    touches SwarmUI — so the dry-run plan and the real generation share one
+    code path (E-3 equivalence guarantee)."""
     prompt = (payload.get("prompt") or "").strip()
     if not prompt:
         raise ValueError("prompt is required")
@@ -324,7 +330,6 @@ async def _do_generate(payload: Dict[str, Any]) -> Dict[str, Any]:
     apply_variant = int(payload.get("apply_variant") or 0)
     if not (0 <= apply_variant < variants):
         raise ValueError(f"apply_variant must be 0-{variants - 1}")
-    seed = payload.get("seed")
     swarm_settings = settings.swarmui
 
     # per-request overrides fall back to global settings
@@ -384,6 +389,58 @@ async def _do_generate(payload: Dict[str, Any]) -> Dict[str, Any]:
                 prompt = f"{prompt}, {block}" if prompt_format_is_tags(payload) else f"{prompt}。{block}"
                 injected.append({"kind": "character", "text": block})
 
+    return {"prompt": prompt, "variants": variants, "model": model,
+            "loras": loras, "init_dataurl": init_dataurl,
+            "mask_dataurl": mask_dataurl, "injected": injected,
+            "project": project, "seed": payload.get("seed")}
+
+
+def _generation_plan(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """E-3 prompt dry-run: the exact generation that WOULD run, computed
+    without calling SwarmUI or persisting anything."""
+    prep = _prepare_generation(payload)
+    swarm_settings = settings.swarmui
+    variants = prep["variants"]
+    seed = prep["seed"]
+    fmt = payload.get("prompt_format") or ("prose" if not prompt_format_is_tags(payload) else "danbooru")
+    return {
+        "dry_run": True,
+        "final_prompt": prep["prompt"],
+        "injected": prep["injected"],
+        "negative_prompt": payload.get("negative_prompt") or "",
+        "model": prep["model"],
+        "steps": payload.get("steps") or swarm_settings.currentSteps,
+        "cfg_scale": payload.get("cfg_scale") or swarm_settings.currentCfgScale,
+        "width": payload.get("width") or swarm_settings.currentWidth,
+        "height": payload.get("height") or swarm_settings.currentHeight,
+        "sampler": swarm_settings.currentSamplerName,
+        "loras": [{"name": l.name, "weight": l.weight}
+                  for l in (prep["loras"] or [])],
+        "prompt_format": fmt,
+        "variants": variants,
+        "seed_policy": ({"requested": seed,
+                         "plan": [seed + v for v in range(variants)]}
+                        if seed is not None else {"requested": None,
+                                                  "plan": "random"}),
+        "remove_background": bool(payload.get("remove_background")),
+    }
+
+
+async def _do_generate(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Core single-request generation shared by /generate and /generate-batch."""
+    prep = _prepare_generation(payload)
+    prompt = prep["prompt"]
+    variants = prep["variants"]
+    model = prep["model"]
+    loras = prep["loras"]
+    init_dataurl = prep["init_dataurl"]
+    mask_dataurl = prep["mask_dataurl"]
+    injected = prep["injected"]
+    project = prep["project"]
+    seed = prep["seed"]
+    swarm_settings = settings.swarmui
+    apply_variant = int(payload.get("apply_variant") or 0)
+
     assets_out = []
     for v in range(variants):
         result = await swarm_client.generate_image(
@@ -406,6 +463,15 @@ async def _do_generate(payload: Dict[str, Any]) -> Dict[str, Any]:
             raise RuntimeError(f"SwarmUI: {result.get('error', 'unknown error')}")
         img_bytes = base64.b64decode(result["image"].split(",", 1)[1])
 
+        # effective values: swarmui_client may have corrected steps/cfg for
+        # the selected model (MOSS SFT) — record what ACTUALLY ran, or the
+        # PNG recipe would not reproduce the image (review P2)
+        eff_steps = result.get("effective_steps",
+                               payload.get("steps") or swarm_settings.currentSteps)
+        eff_cfg = result.get("effective_cfg_scale",
+                             payload.get("cfg_scale") or swarm_settings.currentCfgScale)
+        eff_model = result.get("effective_model") or model
+
         # transparent-background fallback when SwarmUI's remover is broken
         alpha_method = "swarmui"
         if payload.get("remove_background"):
@@ -416,9 +482,9 @@ async def _do_generate(payload: Dict[str, Any]) -> Dict[str, Any]:
             "prompt": prompt,
             "negative_prompt": payload.get("negative_prompt") or "",
             "seed": (seed + v) if seed is not None else None,
-            "model": model,
-            "steps": payload.get("steps") or swarm_settings.currentSteps,
-            "cfg_scale": payload.get("cfg_scale") or swarm_settings.currentCfgScale,
+            "model": eff_model,
+            "steps": eff_steps,
+            "cfg_scale": eff_cfg,
             "sampler": swarm_settings.currentSamplerName,
             "width": payload.get("width") or swarm_settings.currentWidth,
             "height": payload.get("height") or swarm_settings.currentHeight,
@@ -440,7 +506,8 @@ async def _do_generate(payload: Dict[str, Any]) -> Dict[str, Any]:
                   "remove_background": bool(payload.get("remove_background")),
                   "alpha_method": alpha_method if payload.get("remove_background") else None,
                   "width": img.size[0], "height": img.size[1],
-                  "has_alpha": has_alpha, "model": model,
+                  "has_alpha": has_alpha, "model": eff_model,
+                  "steps": eff_steps, "cfg_scale": eff_cfg,
                   "prompt_format": payload.get("prompt_format")
                                    or ("prose" if not prompt_format_is_tags(payload)
                                        else "danbooru"),
@@ -490,10 +557,12 @@ def prompt_format_is_tags(payload: Dict[str, Any]) -> bool:
 
 @router.post("/generate")
 async def agent_generate(req: GenerateRequest):
-    logger.info("agent/generate prompt_len=%d variants=%d rm_bg=%s panel=%s",
+    logger.info("agent/generate prompt_len=%d variants=%d rm_bg=%s panel=%s dry_run=%s",
                 len(req.prompt), req.variants, req.remove_background,
-                req.panel_id)
+                req.panel_id, req.dry_run)
     try:
+        if req.dry_run:
+            return _generation_plan(req.model_dump())
         return await _do_generate(req.model_dump())
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -515,6 +584,9 @@ _background_tasks = set()
 async def agent_generate_batch(req: GenerateBatchRequest):
     if not req.jobs:
         raise HTTPException(status_code=400, detail="No jobs provided")
+    if any(j.dry_run for j in req.jobs):
+        raise HTTPException(status_code=400,
+                            detail="dry_run is only supported on POST /api/agent/generate")
     payloads = []
     for j in req.jobs:
         p = j.model_dump()
@@ -536,6 +608,38 @@ async def get_job(job_id: str):
     if not snap:
         raise HTTPException(status_code=404, detail="Job not found")
     return snap
+
+
+@router.post("/jobs/{job_id}/cancel")
+async def cancel_job_endpoint(job_id: str):
+    """Cooperative cancel (E-1): pending items never start (marked
+    'cancelled' in snapshots); already-running SwarmUI requests finish
+    naturally. Done items are kept. Idempotent."""
+    job = cancel_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return {"job_id": job_id, "cancelled": True}
+
+
+class JobRetryRequest(BaseModel):
+    indices: Optional[List[int]] = None   # subset of failed item indices;
+                                          # omit = retry every error item
+
+
+@router.post("/jobs/{job_id}/retry")
+async def retry_job_endpoint(job_id: str, req: JobRetryRequest):
+    """Re-run failed items (E-2) with their original payloads (kept in the
+    in-memory job table). Does not touch already-done items. Jobs are memory
+    only — after a server restart they are gone (404), re-submit instead."""
+    try:
+        outcome = await retry_failed(job_id, req.indices)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if outcome is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    snap = job_snapshot(job_id)
+    return {"job_id": job_id, "retried": outcome["retried"],
+            "status": snap["status"] if snap else None}
 
 
 @router.get("/models")
@@ -686,8 +790,11 @@ async def put_project_settings(project_id: str, req: ProjectSettingsUpdate):
     if req.style is not None:
         cfg["style"] = req.style.strip()
     if req.bible is not None:
-        if req.bible_append and cfg.get("bible"):
-            cfg["bible"] = cfg["bible"].strip() + "\n\n" + req.bible.strip()
+        if req.bible_append:
+            new = req.bible.strip()
+            if new:   # empty append = no-op, never clears or leaves a stray separator
+                cfg["bible"] = (cfg["bible"].strip() + "\n\n" + new
+                                if cfg.get("bible") else new)
         else:
             cfg["bible"] = req.bible.strip()
     if req.characters is not None:

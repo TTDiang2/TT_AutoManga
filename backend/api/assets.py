@@ -133,20 +133,24 @@ async def generate_with_swarmui(req: GenerateImageRequest):
 
     # Pre-proxy behavior tolerated missing projects/panels (image returned,
     # nothing bound). Only bind to the panel when both actually exist;
-    # otherwise skip binding but still produce the tracked asset.
+    # otherwise skip binding but still produce the tracked asset. A
+    # malformed project id degrades to an unbound asset exactly like the
+    # pre-proxy endpoint did (review P2: _do_generate would otherwise 400).
     apply_to_panel = False
     project = None
-    if req.project_id:
+    project_id = req.project_id
+    if project_id:
         try:
-            project = storage.load_project(req.project_id)
+            project = storage.load_project(project_id)
         except InvalidProjectIdError:
             project = None
+            project_id = None
     if project and any(p.get("id") == req.panel_id
                        for p in (project.get("panels") or [])):
         apply_to_panel = True
 
     payload = {
-        "project_id": req.project_id,
+        "project_id": project_id,
         "panel_id": req.panel_id,
         "prompt": req.prompt,
         "negative_prompt": req.negative_prompt,

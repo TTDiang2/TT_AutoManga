@@ -203,10 +203,10 @@
 - Zoom controls
 
 **API Integration:**
-- GET /api/swarmui/status/{task_id}
-- POST /api/swarmui/generate
-- Request: { prompt, panel_id, swarmui_config }
-- Response: { task_id, status, image_url }
+- POST /api/assets/swarmui/generate  (legacy UI path; now proxies through the
+  agent pipeline, see AGENTS.md §3) — or POST /api/agent/generate directly
+- Request: { prompt, panel_id, project_id, seed, remove_background }
+- Response: { success, image, asset_id, path }
 
 ### 3.4 Tab 4: Visual Composer
 
@@ -332,8 +332,8 @@ backend/
 | POST | /api/storyboard/generate | 1 | Generate storyboard from text |
 | POST | /api/prompt/enhance | 2 | Enhance prompt |
 | POST | /api/assets/upload | 3 | Upload local image |
-| POST | /api/swarmui/generate | 3 | Generate image |
-| GET | /api/swarmui/status/{task_id} | 3 | Check generation status |
+| POST | /api/assets/swarmui/generate | 3 | Generate image (UI path) |
+| POST | /api/agent/generate | 3 | Generate image (agent path, dry_run supported) |
 | GET | /api/projects | 5 | List projects |
 | POST | /api/projects/save | 5 | Save project |
 | GET | /api/projects/load/{id} | 5 | Load project |

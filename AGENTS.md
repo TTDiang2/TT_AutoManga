@@ -146,6 +146,12 @@ curl -s $BASE/api/agent/models
 curl -s -X PUT $BASE/api/agent/settings -H 'Content-Type: application/json' \
   -d '{"currentSteps":28,"currentWidth":832,"currentLoras":[{"name":"ink","weight":0.8}]}'
 
+# 3f. Probe the configured LLM endpoint (degraded-mode UX: a wrong endpoint or
+#     key answers HTTP 200 {connected:false, error:"..."} — never a 500).
+#     Optional overrides: endpoint / api_key / model. SwarmUI equivalent:
+#     GET /api/assets/swarmui/test.
+curl -s -X POST $BASE/api/settings/test-llm -H 'Content-Type: application/json' -d '{}'
+
 # 4. (Optional, recommended) Set a project style profile + character prompt
 #    blocks. `style` is appended to EVERY panel prompt; a character block is
 #    injected whenever a panel lists that character (project entries override
