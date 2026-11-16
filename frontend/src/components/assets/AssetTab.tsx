@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { FiUpload, FiRefreshCw, FiImage, FiCheck, FiX, FiAlertCircle, FiZap, FiTag, FiArchive, FiDownload, FiEdit2, FiLayers } from 'react-icons/fi';
 import { useProjectStore } from '../../store/projectStore';
+import { toast } from '../../store/toastStore';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { TranslationKeys } from '../../i18n';
 import type { Panel } from '../../types';
@@ -457,6 +458,27 @@ export function AssetTab() {
     const ungenerated = panels.filter(p => !p.image && !generatingPanels.includes(p.id));
     for (const panel of ungenerated) {
       await handleGenerate(panel.id);
+    }
+    // M1-T5: optional post-batch consistency QC (project toggle, default off)
+    if ((currentProject?.settings as Record<string, unknown> | undefined)?.qc_auto_run === true
+        && currentProject?.id) {
+      try {
+        const resp = await fetch(`/api/agent/projects/${currentProject.id}/qc/consistency`,
+                                 { method: 'POST' });
+        if (resp.ok) {
+          const data = await resp.json();
+          const reports = data.reports || [];
+          const flagged = reports.filter(
+            (r: { score: number }) => r.score < 0.5).length;
+          if (reports.length) {
+            toast((t.assets.qcSummary || 'Consistency check: {n} report(s), {m} flagged (<50% match) — details on the Storyboard page')
+              .replace('{n}', String(reports.length))
+              .replace('{m}', String(flagged)));
+          }
+        }
+      } catch {
+        // QC is best-effort; generation results are unaffected
+      }
     }
   };
 

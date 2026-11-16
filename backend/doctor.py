@@ -92,18 +92,22 @@ def _check_data_dirs() -> List[Dict[str, Any]]:
 
 
 def _check_swarmui(timeout: float) -> Dict[str, Any]:
-    addr = settings.swarmui.address
+    """Probe SwarmUI the same way the real client does: POST /API/GetNewSession.
+    SwarmUI has NO /api/health route (review P1: probing it 404'd on healthy
+    installs and flagged them broken)."""
+    addr = settings.swarmui.address.rstrip('/')
     try:
         import httpx
         start = time.monotonic()
         with httpx.Client(follow_redirects=True, timeout=timeout) as client:
-            resp = client.get(f"{addr.rstrip('/')}/api/health")
+            resp = client.post(f"{addr}/API/GetNewSession", json={})
         ms = int((time.monotonic() - start) * 1000)
         if resp.status_code == 200:
             return _check("swarmui", True, f"{addr} reachable ({ms} ms)", "",
                           "swarmui")
         return _check("swarmui", False,
-                      f"{addr} answered HTTP {resp.status_code}",
+                      f"{addr} answered HTTP {resp.status_code} on "
+                      f"/API/GetNewSession",
                       "start SwarmUI (start-swarmui.bat) or fix the address in "
                       "Settings", "swarmui")
     except Exception as e:
@@ -127,6 +131,25 @@ def _check_llm() -> Dict[str, Any]:
     return _check("llm", True,
                   f"{api.endpoint} configured, model={api.model or '?'} "
                   "(probe with POST /api/settings/test-llm)", "", "llm")
+
+
+def _check_vision() -> Dict[str, Any]:
+    """Vision capability (plan M2-T1 four-status). Reads the cached probe
+    result written by POST /api/settings/test-llm {mode:"vision"} — doctor
+    itself never runs an LLM call. ok stays True when unknown (vision is an
+    optional capability); only a DEFINITIVE false probe fails the check."""
+    probe = getattr(settings, "last_vision_probe", None)
+    if probe is True:
+        return _check("vision", True, "endpoint accepts images (probed)", "",
+                      "vision")
+    if probe is False:
+        return _check("vision", False,
+                      "endpoint rejected image input (probed)",
+                      "use a vision-capable model, or rely on the local WD14 "
+                      "tagger (unaffected)", "vision")
+    return _check("vision", True,
+                  "not probed yet — run Probe Vision in Settings to populate",
+                  "", "vision")
 
 
 def _check_tagger() -> Dict[str, Any]:
@@ -165,6 +188,7 @@ def run_doctor(probe_network: bool = True, timeout: float = 3.0) -> Dict[str, An
         checks.append(_check("swarmui", False, "not probed (network skipped)",
                              "", "swarmui"))
     checks.append(_check_llm())
+    checks.append(_check_vision())
     checks.append(_check_tagger())
     return {"all_ok": all(c["ok"] for c in checks),
             "checks": checks}

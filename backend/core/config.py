@@ -92,6 +92,8 @@ class AppSettings(BaseModel):
     swarmui: SwarmUIConfig = SwarmUIConfig()
     defaults: DefaultSettings = DefaultSettings()
     tagger: TaggerConfig = TaggerConfig()
+    # cached vision-probe outcome (test-llm mode=vision): True/False/None
+    last_vision_probe: bool | None = None
     language: str = "en"
 
 

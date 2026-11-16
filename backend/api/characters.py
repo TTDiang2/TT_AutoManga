@@ -123,7 +123,7 @@ async def extract_appearance(character_id: str, req: ExtractAppearanceRequest):
         from ..tagger import tag_image
         try:
             raw = base64.b64decode(dataurl.split(",", 1)[1])
-            tags_result = await asyncio.get_event_loop().run_in_executor(
+            tags_result = await asyncio.get_running_loop().run_in_executor(
                 None, lambda: tag_image(raw, general_threshold=req.general_threshold))
         except TaggerUnavailable as e:
             raise HTTPException(status_code=503, detail=str(e))

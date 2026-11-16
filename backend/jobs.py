@@ -100,7 +100,9 @@ def _persist_snapshot(job: Job) -> None:
             f.write(json.dumps(snap, ensure_ascii=False) + "\n")
         _RESTORED[snap["job_id"]] = snap
         _rotate_history()
-    except OSError as e:
+    except (OSError, TypeError, ValueError) as e:
+        # TypeError/ValueError: a future non-JSON-serializable result must
+        # not become an unhandled task exception (review P3)
         logger.warning("job history write skipped: %s", e)
 
 

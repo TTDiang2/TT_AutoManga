@@ -16,7 +16,11 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(BACKEND_ROOT.parent) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT.parent))
 
+import base64  # noqa: E402
+
 from backend.tests._fixtures import solid_png  # noqa: E402
+from backend.doctor import run_doctor  # noqa: E402
+from backend.tests.test_tagger import _fake_labels, _install_fake_session  # noqa: E402
 
 
 @pytest.fixture
@@ -253,3 +257,108 @@ class TestMiscFixes:
         r = tc.get("/api/agent/templates/thumbnails?scale=0.2")
         entries = r.json()["thumbnails"]
         assert all("&v=" in e["thumbnail_url"] for e in entries)
+
+
+class TestReviewRound2:
+    """第三轮复审（5590374+040785b）返工回归。"""
+
+    def test_doctor_swarmui_probe_hits_getnewsession(self, env, monkeypatch):
+        client = env[0]
+        """P1：探测必须打 SwarmUI 真实存在的 /API/GetNewSession，
+        不得再探测不存在的 /api/health。"""
+        import httpx as _httpx
+        hit = {"path": None}
+        real_post = _httpx.Client.post
+
+        def spy(self, url, **kwargs):
+            hit["path"] = url
+            return real_post(self, url, **kwargs)
+        monkeypatch.setattr(_httpx.Client, "post", spy)
+        # point swarmui at a port that is definitely closed
+        from backend.core import config as config_mod
+        monkeypatch.setattr(config_mod.settings.swarmui, "address",
+                            "http://127.0.0.1:1")
+        from backend.doctor import run_doctor
+        report = run_doctor(probe_network=True, timeout=1.0)
+        sw = next(c for c in report["checks"] if c["id"] == "swarmui")
+        assert sw["ok"] is False
+        assert hit["path"] is not None and "/API/GetNewSession" in hit["path"]
+        assert "/api/health" not in hit["path"]
+
+    def test_doctor_vision_check_three_states(self, env, monkeypatch):
+        client = env[0]
+        from backend.core import config as config_mod
+        monkeypatch.setattr(config_mod.settings, "last_vision_probe", None)
+        report = run_doctor(probe_network=False)
+        v = next(c for c in report["checks"] if c["id"] == "vision")
+        assert v["ok"] is True and "not probed" in v["detail"]
+        monkeypatch.setattr(config_mod.settings, "last_vision_probe", False)
+        report = run_doctor(probe_network=False)
+        v = next(c for c in report["checks"] if c["id"] == "vision")
+        assert v["ok"] is False and "WD14" in v["fix"]
+
+    def test_malformed_dataurl_returns_none_not_crash(self, env):
+        client = env[0]
+        """P2：无逗号/坏 base64 的 data: URL → None（不再 IndexError 500）。"""
+        from backend.api.agent import _ref_to_dataurl
+        assert _ref_to_dataurl("data:image/png") is None
+        assert _ref_to_dataurl("data:image/png;base64,") is None
+        assert _ref_to_dataurl("data:image/png;base64,!!,") is None
+        # well-formed still passes through
+        ok = "data:image/png;base64," + base64.b64encode(b"x").decode()
+        assert _ref_to_dataurl(ok) == ok
+
+    def test_qc_reports_skipped_panels(self, env, tmp_path, monkeypatch):
+        client = env[0]
+        """P2：QC 覆盖面可见——不可解析图进 skipped，不与「查过且干净」混淆。"""
+        tc = client
+        _fake_labels(tmp_path, monkeypatch)
+        _install_fake_session(monkeypatch)
+        import backend.api.characters as chars_mod
+        chars_mod._save_characters([{"id": "c1", "name": "Xue",
+                                     "reference_tags": ["tag_g0"]}])
+        from backend.tests.test_tagger import _png
+        store = __import__("backend.storage.asset_store",
+                           fromlist=["x"]).asset_store
+        e = store.save_bytes(_png((1, 2, 3)), ext="png", kind="panel")
+        img = store.url_for(e["asset_id"])
+        pid = tc.post("/api/agent/projects", json={"name": "skip", "panels": [
+            {"scene": "ok", "characters": ["Xue"], "image": img},
+            {"scene": "broken", "characters": ["Xue"],
+             "image": "data:image/png"}]}).json()["project"]["id"]
+        r = tc.post(f"/api/agent/projects/{pid}/qc/consistency")
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["panels_checked"] == 1
+        assert len(body["skipped"]) == 1
+        assert body["skipped"][0]["panel_id"] == "panel_2"
+
+    def test_extract_empty_draft_apply_400(self, env, tmp_path, monkeypatch):
+        client = env[0]
+        """P1（上一轮）：空草稿 apply 必须 400，不得清空手写块。"""
+        tc = client
+        _fake_labels(tmp_path, monkeypatch)
+        _install_fake_session(monkeypatch)
+        tc.post("/api/characters/", json=[{"id": "c2", "name": "Hand",
+                                           "appearance": "silver hair, blue eyes"}])
+        from backend.tests.test_tagger import _png
+        store = __import__("backend.storage.asset_store",
+                           fromlist=["x"]).asset_store
+        e = store.save_bytes(_png((1, 2, 3)), ext="png", kind="panel")
+        # every probability below threshold → zero tags → empty draft
+        _install_fake_session(
+            monkeypatch, probs=[0.1] * 4 + [0.1] * 3 + [0.1] * 2)
+        r = tc.post("/api/characters/c2/extract-appearance", json={
+            "image": store.url_for(e["asset_id"]), "provider": "wd14",
+            "apply": True})
+        assert r.status_code == 400, r.text
+        assert "refusing to overwrite" in r.json()["detail"]
+        chars = tc.get("/api/characters/").json()
+        assert next(c for c in chars if c["id"] == "c2")["appearance"] ==             "silver hair, blue eyes"
+
+    def test_default_provider_invalid_400(self, env):
+        client = env[0]
+        r = client.post("/api/settings/", json={
+            "tagger": {"default_provider": "LLM"}})
+        assert r.status_code == 400
+        assert "wd14|llm" in r.json()["detail"]

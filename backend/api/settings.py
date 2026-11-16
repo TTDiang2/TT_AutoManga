@@ -162,12 +162,14 @@ async def update_settings(update: FullSettingsUpdate):
 
         if update.tagger:
             if update.tagger.default_provider is not None:
-                # a typo here would silently push "auto" onto the llm path
-                # (review P2): validate and fall back
-                if update.tagger.default_provider in ("wd14", "llm"):
-                    config.settings.tagger.default_provider = update.tagger.default_provider
-                else:
-                    config.settings.tagger.default_provider = "wd14"
+                # a typo here would silently push "auto" onto the llm path;
+                # an invalid value is a caller bug — 400 beats silent
+                # fallback (review P3)
+                if update.tagger.default_provider not in ("wd14", "llm"):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="tagger.default_provider must be wd14|llm")
+                config.settings.tagger.default_provider = update.tagger.default_provider
             if update.tagger.model_dirs is not None:
                 config.settings.tagger.model_dirs = update.tagger.model_dirs
             if update.tagger.providers is not None:
@@ -179,6 +181,8 @@ async def update_settings(update: FullSettingsUpdate):
         config.save_settings(config.settings)
         
         return {"success": True}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -267,6 +271,9 @@ async def test_llm(req: TestLLMRequest):
                     "message", {}).get("content") or ""
             except Exception:
                 pass
+            if req.mode == "vision":
+                config.settings.last_vision_probe = True
+                config.save_settings(config.settings)
             return {"connected": True, "model": llm.model or "",
                     "reply": content.strip()[:80],
                     "vision_available": True if req.mode == "vision" else None,
@@ -284,6 +291,9 @@ async def test_llm(req: TestLLMRequest):
                     k in lower for k in ("image", "content part", "multimodal",
                                          "vision", "invalid content", "400"))
                 vision_available = False if is_rejection else None
+                if vision_available is False:
+                    config.settings.last_vision_probe = False
+                    config.save_settings(config.settings)
             return {"connected": False,
                     "model": llm.model or "",
                     "error": msg[:300],

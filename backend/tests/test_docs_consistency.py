@@ -13,6 +13,7 @@ REPO = Path(__file__).resolve().parents[2]
 DOC_FILES = [
     REPO / "skills" / "manga-maker" / "SKILL.md",
     REPO / "AGENTS.md",
+    REPO / "docs" / "USER_GUIDE.md",   # M2-T2: the human manual is pinned too
 ]
 
 # 匹配反引号内的 repo 相对路径（backend/ frontend/ skills/ docs/ 开头）

@@ -82,7 +82,7 @@ export function OnboardingPanel() {
                 <button
                   className="btn btn-secondary btn-sm"
                   onClick={() => {
-                    if (action.tab) setActiveTab(action.tab as never);
+                    if (action.tab) setActiveTab(action.tab as 'settings');
                   }}
                 >
                   {language === 'zh' ? action.zh : action.en}

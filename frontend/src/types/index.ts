@@ -35,6 +35,7 @@ export interface ProjectSettings {
   bible?: string;
   locations?: { name: string; prompt_block: string }[];
   characters?: { name: string; prompt_block: string }[];
+  qc_auto_run?: boolean;   // M1-T5: auto consistency check after Generate All
 }
 
 export interface PromptPreset {

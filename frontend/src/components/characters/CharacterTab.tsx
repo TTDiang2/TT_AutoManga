@@ -26,6 +26,7 @@ export function CharacterTab() {
   // normal Save path, never a silent overwrite
   const [extracting, setExtracting] = useState(false);
   const [extractProvider, setExtractProvider] = useState<'auto' | 'wd14' | 'llm'>('auto');
+  const [extractThreshold, setExtractThreshold] = useState(0.35);
   const [extractInfo, setExtractInfo] = useState('');
   const [showTemplates, setShowTemplates] = useState(false);
   const [templates, setTemplates] = useState<CharacterTemplateMeta[]>([]);
@@ -189,7 +190,8 @@ export function CharacterTab() {
       const response = await fetch(`/api/characters/${selectedCharId}/extract-appearance`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: char.image, provider: extractProvider, apply: false }),
+        body: JSON.stringify({ image: char.image, provider: extractProvider,
+                               general_threshold: extractThreshold, apply: false }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -355,6 +357,16 @@ export function CharacterTab() {
                     <option value="wd14">{t.characters.providerWd14 || 'WD14 (local)'}</option>
                     <option value="llm">{t.characters.providerLlm || 'Vision LLM'}</option>
                   </select>
+                  <label className="flex items-center gap-sm text-xs" style={{ color: 'var(--text-muted)' }}>
+                    {t.characters.threshold || 'Threshold'}
+                    <input
+                      type="number" min={0.05} max={0.95} step={0.05}
+                      value={extractThreshold}
+                      onChange={e => setExtractThreshold(parseFloat(e.target.value) || 0.35)}
+                      style={{ width: 64 }}
+                      className="input"
+                    />
+                  </label>
                   <button
                     className="btn btn-secondary"
                     onClick={handleExtractAppearance}

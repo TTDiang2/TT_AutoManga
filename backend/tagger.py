@@ -240,8 +240,9 @@ def _read_labels(model_dir: Path) -> List[Dict]:
     claim caching that didn't exist)."""
     with open(model_dir / "selected_tags.csv", newline="", encoding="utf-8") as f:
         rows = list(csv.reader(f))
-    assert rows[0][:3] == ["tag_id", "name", "category"], \
-        f"unexpected tag csv header: {rows[0]}"
+    if not rows or rows[0][:3] != ["tag_id", "name", "category"]:
+        raise ModelError(
+            f"unexpected tag csv header in {model_dir}: {rows[:1]}")
     return [{"name": r[1], "category": r[2]} for r in rows[1:]]
 
 

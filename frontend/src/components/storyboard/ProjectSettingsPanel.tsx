@@ -19,6 +19,7 @@ export function ProjectSettingsPanel() {
   const [open, setOpen] = useState(false);
   const [style, setStyle] = useState('');
   const [bible, setBible] = useState('');
+  const [qcAutoRun, setQcAutoRun] = useState(false);
   const [locations, setLocations] = useState<LocationEntry[]>([]);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
@@ -31,6 +32,7 @@ export function ProjectSettingsPanel() {
       ? (cfg.locations as LocationEntry[]).map(l => ({
           name: l.name || '', prompt_block: l.prompt_block || '' }))
       : []);
+    setQcAutoRun(cfg.qc_auto_run === true);
   }, [currentProject]);
 
   if (!currentProject) return null;
@@ -45,6 +47,7 @@ export function ProjectSettingsPanel() {
           body: JSON.stringify({
             style,
             bible,
+            qc_auto_run: qcAutoRun,
             locations: locations.filter(l => l.name.trim() && l.prompt_block.trim()),
           }),
         });
@@ -56,7 +59,7 @@ export function ProjectSettingsPanel() {
           ...currentProject,
           settings: {
             ...(currentProject.settings || {}),
-            style: style.trim(), bible: bible.trim(),
+            style: style.trim(), bible: bible.trim(), qc_auto_run: qcAutoRun,
             locations: locations.filter(l => l.name.trim() && l.prompt_block.trim()),
           },
         });
@@ -140,6 +143,17 @@ export function ProjectSettingsPanel() {
               placeholder={t.storyboard.biblePlaceholder ||
                 'ch1: Yuki loses the jade pendant on the rain bridge'}
             />
+          </div>
+
+          <div className="proj-settings-field">
+            <label className="flex items-center gap-sm" style={{ cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={qcAutoRun}
+                onChange={e => setQcAutoRun(e.target.checked)}
+              />
+              {t.storyboard.qcAutoRun || 'Run consistency check automatically after generating all panels (default off)'}
+            </label>
           </div>
 
           <button className="btn btn-primary" onClick={save} disabled={saving}>

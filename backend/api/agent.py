@@ -348,9 +348,15 @@ class GenerateRequest(BaseModel):
 def _ref_to_dataurl(ref: str) -> Optional[str]:
     """Load an image ref as a data URL. Only data: URLs and managed assets
     are accepted — an arbitrary filesystem path here would be an
-    unauthenticated local-file read primitive."""
+    unauthenticated local-file read primitive. A malformed data: URL (no
+    comma / no base64 payload) returns None instead of blowing up the
+    caller's split(',') downstream (review P2)."""
     try:
         if ref.startswith("data:"):
+            header, sep, payload = ref.partition(",")
+            if not sep or not payload or "," in payload:
+                return None
+            base64.b64decode(payload, validate=False)   # decodability check
             return ref
         if ref.startswith("/api/assets/file/"):
             path = asset_store.path_for(ref.rsplit("/", 1)[-1])
@@ -977,6 +983,9 @@ class ProjectSettingsUpdate(BaseModel):
     bible_append: bool = False    # append bible to the existing text instead
                                   # of overwriting (cross-chapter continuation;
                                   # dedup of repeated content is the caller's job)
+    qc_auto_run: Optional[bool] = None   # M1-T5: run the consistency QC
+                                         # automatically after a generation
+                                         # batch (UI toggle, default off)
 
 
 @router.put("/projects/{project_id}/settings")
@@ -1008,6 +1017,8 @@ async def put_project_settings(project_id: str, req: ProjectSettingsUpdate):
                 raise HTTPException(status_code=400,
                                     detail="each location needs name and prompt_block")
         cfg["locations"] = req.locations
+    if req.qc_auto_run is not None:
+        cfg["qc_auto_run"] = req.qc_auto_run
     saved = storage.save_project(project)
     return {"success": True, "settings": saved.get("settings", {})}
 
@@ -1467,7 +1478,7 @@ async def upscale_asset(req: UpscaleRequest):
                             detail="asset_url must be an asset URL or data: URL")
     try:
         raw = base64.b64decode(src.split(",", 1)[1])
-        out = await asyncio.get_event_loop().run_in_executor(
+        out = await asyncio.get_running_loop().run_in_executor(
             None, lambda: upscale_bytes(raw, req.model, req.tile))
     except InferenceUnavailable as e:
         raise HTTPException(status_code=503, detail=str(e))
@@ -1503,7 +1514,7 @@ async def agent_doctor():
     dirs, SwarmUI/LLM/tagger status — structured report + per-item fix
     commands. Read-only; the M2-T1 first-run panel consumes this."""
     from ..doctor import run_doctor
-    return await asyncio.get_event_loop().run_in_executor(
+    return await asyncio.get_running_loop().run_in_executor(
         None, lambda: run_doctor(probe_network=True, timeout=3.0))
 
 
@@ -1537,7 +1548,7 @@ async def tagger_tag_image(req: TaggerRequest):
                             detail="image must be an asset URL or data: URL")
     try:
         raw = base64.b64decode(src.split(",", 1)[1])
-        result = await asyncio.get_event_loop().run_in_executor(
+        result = await asyncio.get_running_loop().run_in_executor(
             None, lambda: tag_image(raw, req.model, req.general_threshold,
                                     req.character_threshold))
     except TaggerUnavailable as e:
@@ -1584,6 +1595,7 @@ async def qc_consistency(project_id: str):
             ref_by_name[name] = list(c["reference_tags"])
 
     reports: List[Dict[str, Any]] = []
+    skipped: List[Dict[str, str]] = []
     checked = 0
     for panel in project.get("panels", []):
         if not panel.get("image") or not panel.get("characters"):
@@ -1594,14 +1606,19 @@ async def qc_consistency(project_id: str):
             continue
         src = _ref_to_dataurl(panel["image"])
         if not src:
+            # distinguishable from "checked and clean" (review P2)
+            skipped.append({"panel_id": panel["id"],
+                            "reason": "image unresolvable (asset missing?"})
             continue
         try:
             raw = base64.b64decode(src.split(",", 1)[1])
-            tags_result = await asyncio.get_event_loop().run_in_executor(
+            tags_result = await asyncio.get_running_loop().run_in_executor(
                 None, lambda: tag_image(raw))
         except TaggerUnavailable as e:
             raise HTTPException(status_code=503, detail=str(e))
-        except (ModelError, ValueError, OSError):
+        except (ModelError, ValueError, OSError) as e:
+            skipped.append({"panel_id": panel["id"],
+                            "reason": f"untaggable: {type(e).__name__}"})
             continue   # unreadable art: skip the panel, keep the report going
         checked += 1
         panel_tags = {t["tag"] for t in tags_result.get("general") or []}
@@ -1617,7 +1634,7 @@ async def qc_consistency(project_id: str):
                 "missing": missing,
                 "panel_image": panel["image"],
             })
-    return {"reports": reports, "panels_checked": checked,
+    return {"reports": reports, "panels_checked": checked, "skipped": skipped,
             "model": "wd-convnext-v3"}
 
 
