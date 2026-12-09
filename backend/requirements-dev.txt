@@ -1,2 +1,5 @@
 pytest>=8.0
 pytest-asyncio>=0.23
+# The tagger tests exercise the real preprocessing pipeline with a faked
+# onnxruntime session, so they need numpy but not the runtime itself.
+numpy>=1.26
