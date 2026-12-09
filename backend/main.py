@@ -71,16 +71,26 @@ def _cleanup_orphan_assets() -> None:
             return
 
     from .storage.asset_store import asset_store
+    project_ids = {d.name for d in PROJECTS_DIR.iterdir() if d.is_dir()}
     removed = 0
     for asset_id in list(asset_store.ids()):
-        if asset_id not in referenced:
-            # 清理失败（文件被占用、回收站不可用等）不应该阻断服务启动，
-            # 否则一张删不掉的孤儿图就能让整个后端起不来。
-            try:
-                if asset_store.remove(asset_id):
-                    removed += 1
-            except Exception as e:
-                logger.warning("[Cleanup] skip %s: %s", asset_id, e)
+        if asset_id in referenced:
+            continue
+        entry = asset_store.get(asset_id) or {}
+        # Reachable without being bound to a panel: an unapplied variant
+        # (the variants API lists them), art generated for a project that
+        # still exists, or an asset deliberately registered as reusable.
+        # Only leftovers of deleted projects are true orphans.
+        if entry.get("panel_id") or entry.get("kind") == "upload" \
+                or entry.get("project_id") in project_ids:
+            continue
+        # 清理失败（文件被占用、回收站不可用等）不应该阻断服务启动，
+        # 否则一张删不掉的孤儿图就能让整个后端起不来。
+        try:
+            if asset_store.remove(asset_id):
+                removed += 1
+        except Exception as e:
+            logger.warning("[Cleanup] skip %s: %s", asset_id, e)
 
     # Legacy per-project dirs (pre-refactor uploads): same rule as before.
     for item in ASSETS_DIR.iterdir():

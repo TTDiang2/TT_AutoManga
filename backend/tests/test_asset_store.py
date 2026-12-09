@@ -113,3 +113,29 @@ def test_cleanup_removes_orphan_assets(tmp_path, monkeypatch, store):
     main_mod._cleanup_orphan_assets()
     assert mod.asset_store.get(kept["asset_id"]) is not None
     assert mod.asset_store.get(orphan["asset_id"]) is None
+
+
+def test_cleanup_keeps_unapplied_variants(tmp_path, monkeypatch, store):
+    """A variant the user has not applied yet is still listed by the variants
+    API, so startup cleanup must not treat it as an orphan."""
+    import backend.main as main_mod
+    (tmp_path / "projects").mkdir()
+    monkeypatch.setattr(main_mod, "PROJECTS_DIR", tmp_path / "projects")
+    monkeypatch.setattr(main_mod, "ASSETS_DIR", tmp_path / "assets")
+    applied = mod.asset_store.save_bytes(PNG_1PX, project_id="proj1", kind="panel",
+                                         meta={"panel_id": "p1"})
+    variant = mod.asset_store.save_bytes(PNG_1PX, project_id="proj1", kind="panel",
+                                         meta={"panel_id": "p1"})
+    overlay = mod.asset_store.save_bytes(PNG_1PX, project_id="proj1", kind="overlay")
+    upload = mod.asset_store.save_bytes(PNG_1PX, kind="upload")
+    proj_dir = tmp_path / "projects" / "proj1"
+    proj_dir.mkdir()
+    (proj_dir / "project.json").write_text(json.dumps({
+        "id": "proj1", "name": "x", "panels": [
+            {"id": "p1", "scene": "s", "characters": [], "dialogue": "",
+             "prompt": {}, "layers": [],
+             "image": mod.asset_store.url_for(applied["asset_id"])}],
+        "settings": {}, "composerPages": []}), encoding="utf-8")
+    main_mod._cleanup_orphan_assets()
+    for entry in (applied, variant, overlay, upload):
+        assert mod.asset_store.get(entry["asset_id"]) is not None
