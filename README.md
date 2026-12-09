@@ -20,12 +20,12 @@ agent — same data, same API.
 
 ```
 idea ──► storyboard ──► image generation ──► page assembly ──► lettering ──► PDF / ZIP
-         20 panels       SwarmUI, any model    27 templates       vertical text   page numbers
+         20 panels       SwarmUI, any model    36 templates       vertical text   page numbers
          with shots      seeds & variants      dynamic frames     SFX & captions  up to 4800×7200
 ```
 
 The pipeline is **agent-first**: every step above is exposed as a typed tool
-(28 MCP tools, 30 REST endpoints, a CLI and an agent skill), so an LLM agent
+(36 MCP tools, 42 REST endpoints, a CLI and an agent skill), so an LLM agent
 can take *"make me a comic about X"* and run the whole thing — while a human
 can open the same project in the UI and polish anything by hand. Both read
 and write the same project JSON.
@@ -91,7 +91,7 @@ frame where the art's own perspective calls for it.
 - Local Real-ESRGAN upscaling (ONNX) for print-grade key art
 
 **Page assembly & lettering**
-- 27 built-in templates (manga / grid / hero / photo / webtoon long-strip / dynamic), custom row layouts, user-saved templates
+- 36 built-in templates (manga / grid / hero / photo / webtoon long-strip / dynamic), custom row layouts, user-saved templates
 - Automatic dialogue bubbles: speaker detection, opposite tails for two-speaker panels, slim balloons on close-ups
 - Native CJK vertical typesetting: tight balanced columns (**≥5 glyphs per column, enforced**), vertical punctuation forms (︐ ︕ ︒ …)
 - Style budget enforced by the pipeline: plain speech balloons by default; shout / whisper / narration as deliberate accents
@@ -101,7 +101,7 @@ frame where the art's own perspective calls for it.
 **Export & quality**
 - PDF + ZIP in one call, page numbers (cover exempt), render scale up to 8× (4800×7200)
 - Mandatory visual QC loop: any page renders to PNG at any scale for an agent (or you) to inspect
-- 129 backend tests; path-traversal / id-injection / key-masking security hardening audited in a dedicated pass
+- 263 backend tests; path-traversal / id-injection / key-masking security hardening audited in a dedicated pass
 
 ## 🏗 Architecture
 
@@ -112,7 +112,7 @@ flowchart LR
         AG["AI agent\nMCP · HTTP · CLI · Skill"]
     end
     subgraph backend ["FastAPI backend :5180"]
-        API["30 agent endpoints\n+ storyboard / prompt / assets\n+ export / upscale"]
+        API["42 agent endpoints\n+ storyboard / prompt / assets\n+ export / upscale"]
         R["PIL page renderer\nnative vertical typesetting"]
     end
     UI --> API
@@ -125,28 +125,44 @@ flowchart LR
 
 ## 🚀 Quick Start
 
-**Prerequisites**
-
-- **Python 3.10+** — use a virtual environment (`python -m venv .venv`)
-- **Node.js 20+** and npm
-- *(Optional)* [SwarmUI](https://github.com/mcmonkeyprojects/SwarmUI) on `127.0.0.1:7801` for image generation
-- *(Optional)* An OpenAI-compatible LLM endpoint (Ollama, vLLM, OpenAI, …)
+Requires **Python 3.10+** and **Node.js 22+**.
 
 ```bash
-# 1. backend dependencies
-pip install -r backend/requirements.txt
-
-# 2. frontend dependencies
-cd frontend && npm install && cd ..
-
-# 3. build the frontend (or `npm --prefix frontend run dev` for HMR)
-npm --prefix frontend run build
-
-# 4. start the server (serves the UI at http://localhost:5180)
-python -m backend.main 5180
+git clone https://github.com/TTDiang2/TT_AutoManga.git
+cd TT_AutoManga
+./run.sh          # Windows: run.bat
 ```
 
-On Windows, `run.bat` does all of the above.
+The first run creates `.venv`, installs the backend dependencies and builds
+the web UI, then serves <http://localhost:5180>. Later runs only start the
+server.
+
+Prefer not to touch your machine? Use Docker:
+
+```bash
+docker compose up --build      # also on http://localhost:5180
+```
+
+**You land on a finished comic.** The first start of an empty data directory
+imports the bundled example 《魏征斩龙王》 (9 lettered pages) — open it in
+the composer, take it apart, re-export it as PDF/ZIP. No GPU, no SwarmUI
+needed for that.
+
+**Image generation needs SwarmUI** (optional, but it is the only way to
+produce images): `127.0.0.1:7801` by default, configurable in Settings;
+`start-swarmui.bat` picks up `SWARMUI_DIR` (`setx SWARMUI_DIR
+"D:\path\to\SwarmUI"` once). The **LLM endpoint** (storyboard generation,
+prompt enhancement) is configured in Settings too — without one you can still
+write panels by hand.
+
+Optional extras:
+
+```bash
+pip install -r backend/requirements-mcp.txt         # MCP server
+pip install -r backend/requirements-inference.txt   # local Real-ESRGAN upscaling
+```
+
+For frontend HMR during development: `npm --prefix frontend run dev`.
 
 ## 🤖 Agent access (MCP / Skill / CLI)
 
@@ -154,7 +170,7 @@ The pipeline is built to be **taken over by an AI agent** — any harness, any
 model, no vendor lock-in:
 
 - **MCP server** — `python -m backend.mcp_server` (stdio; deps in
-  `backend/requirements-mcp.txt`). 28 typed tools covering the full workflow;
+  `backend/requirements-mcp.txt`). 36 typed tools covering the full workflow;
   `render_page_preview` returns image content so multimodal agents can *see*
   and QC their own pages. Register with any MCP client:
 
@@ -196,7 +212,7 @@ Settings live in `data/settings.json` (gitignored, created on first change):
 
 | Layer | Tech |
 |---|---|
-| Frontend | React 19, TypeScript, Vite, Zustand, framer-motion, @dnd-kit |
+| Frontend | React 19, TypeScript, Vite, Zustand, @dnd-kit |
 | Backend | FastAPI, pydantic v2, httpx, openai |
 | Renderer | Pillow (server-side page renderer with native vertical typesetting) |
 | Export | ReportLab (PDF), Pillow / ZIP |
@@ -207,8 +223,8 @@ Settings live in `data/settings.json` (gitignored, created on first change):
 
 ```
 backend/          FastAPI app (api/, storage/, render/)
-  agent.py        30 agent endpoints — the whole pipeline over HTTP
-  mcp_tools.py    28 MCP tools mirroring the API
+  agent.py        42 agent endpoints — the whole pipeline over HTTP
+  mcp_tools.py    36 MCP tools mirroring the API
   assembly.py     template filling + automatic dialogue bubbles
   render/         server-side page renderer + vertical typesetting
   inference.py    local Real-ESRGAN upscaling
@@ -221,7 +237,7 @@ AGENTS.md         operator manual for AI agents
 ## 🤝 Contributing
 
 Issues and PRs welcome. Backend tests: `python -m pytest backend/tests/`
-(129 green). Frontend typecheck: `npm --prefix frontend run build`.
+(263 green). Frontend typecheck: `npm --prefix frontend run build`.
 
 ## 📄 License
 

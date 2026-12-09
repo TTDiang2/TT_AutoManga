@@ -19,12 +19,12 @@
 
 ```
 想法 ──► 分镜 ──► 出图 ──► 排版 ──► 排字 ──► PDF / ZIP
-        20 格      SwarmUI    27 模板    竖排紧排    自动页码
+        20 格      SwarmUI    36 模板    竖排紧排    自动页码
         带景别     任意模型   动态斜框   SFX/旁白    最高 4800×7200
 ```
 
-管线是 **Agent 优先**的：上面每一步都是类型化工具（28 个 MCP 工具、
-30 个 REST 端点、CLI、Agent Skill），LLM 智能体接到"给我画一部关于 X
+管线是 **Agent 优先**的：上面每一步都是类型化工具（36 个 MCP 工具、
+42 个 REST 端点、CLI、Agent Skill），LLM 智能体接到"给我画一部关于 X
 的漫画"就能跑完全程；人也可以在 UI 里打开同一项目手工打磨。两边读写
 同一份 project.json。
 
@@ -57,7 +57,7 @@
 - 本地 Real-ESRGAN（ONNX）放大到印刷级
 
 **排版与排字**
-- 27 套内置模板（漫画/网格/主格/照片/条漫长图/动态），自定义行布局，可存用户模板
+- 36 套内置模板（漫画/网格/主格/照片/条漫长图/动态），自定义行布局，可存用户模板
 - 自动对白气泡：说话人识别、双人分向气泡尾、特写格窄气泡
 - 原生中文竖排排版：紧排均衡分列（**每列 ≥5 字，管线强制**）、竖排标点（︐ ︕ ︒ …）
 - 排字风格预算由管线强制：默认全部椭圆气泡；尖角/耳语/旁白是显式的重音
@@ -67,7 +67,7 @@
 **导出与质量**
 - 一次调用同时出 PDF + ZIP，自动页码（封面免页码），渲染倍率最高 8×（4800×7200）
 - 强制视觉 QC 环节：任意页面任意倍率渲染成 PNG，交给智能体（或你）过目
-- 129 个后端测试；路径穿越 / id 注入 / 密钥掩码等安全加固经过专项审计
+- 263 个后端测试；路径穿越 / id 注入 / 密钥掩码等安全加固经过专项审计
 
 ## 🏗 架构
 
@@ -78,7 +78,7 @@ flowchart LR
         AG["AI 智能体\nMCP · HTTP · CLI · Skill"]
     end
     subgraph backend ["FastAPI 后端 :5180"]
-        API["30 个 agent 端点\n+ 分镜/提示词/素材\n+ 导出/放大"]
+        API["42 个 agent 端点\n+ 分镜/提示词/素材\n+ 导出/放大"]
         R["PIL 页面渲染器\n原生竖排排版"]
     end
     UI --> API
@@ -91,22 +91,42 @@ flowchart LR
 
 ## 🚀 快速开始
 
-- **Python 3.10+**（建议虚拟环境）、**Node.js 20+**
-- （可选）[SwarmUI](https://github.com/mcmonkeyprojects/SwarmUI) 跑在 `127.0.0.1:7801`
-- （可选）OpenAI 兼容 LLM 端点
+需要 **Python 3.10+** 与 **Node.js 22+**。
 
 ```bash
-pip install -r backend/requirements.txt
-cd frontend && npm install && cd ..
-npm --prefix frontend run build
-python -m backend.main 5180     # UI 在 http://localhost:5180
+git clone https://github.com/TTDiang2/TT_AutoManga.git
+cd TT_AutoManga
+./run.sh          # Windows: run.bat
 ```
 
-Windows 直接运行 `run.bat`。
+首次运行会自动建 `.venv`、装后端依赖、构建前端，然后打开
+<http://localhost:5180>。之后每次启动只起服务。
+
+不想污染本机环境，用 Docker：
+
+```bash
+docker compose up --build      # 同样监听 http://localhost:5180
+```
+
+**首次打开就能看到成品**：空数据目录的第一次启动会导入内置示例漫画
+《魏征斩龙王》（9 页，含气泡与竖排嵌字），可以直接在合成器里拆开看、
+改、导出 PDF/ZIP——不需要 GPU，也不需要 SwarmUI。
+
+**出图需要 SwarmUI**（可选，但只有它能生成图片）：默认地址
+`127.0.0.1:7801`，在「设置」里改；`start-swarmui.bat` 会自动找
+`SWARMUI_DIR`（`setx SWARMUI_DIR "D:\path\to\SwarmUI"` 设一次即可）。
+**LLM 端点**（分镜生成、提示词增强）同样在「设置」里配，不配也能手写分镜。
+
+可选依赖：
+
+```bash
+pip install -r backend/requirements-mcp.txt         # MCP 服务
+pip install -r backend/requirements-inference.txt   # 本地 Real-ESRGAN 放大
+```
 
 ## 🤖 智能体接入（MCP / Skill / CLI）
 
-- **MCP 服务**：`python -m backend.mcp_server`（stdio），28 个类型化工具，
+- **MCP 服务**：`python -m backend.mcp_server`（stdio），36 个类型化工具，
   `render_page_preview` 直接返回图像内容，多模态智能体能"看见"并自查页面。
   注册示例（Claude Desktop / Codex / Cursor / ZCode 通用）：
 
@@ -135,7 +155,7 @@ Windows 直接运行 `run.bat`。
 
 | 层 | 技术 |
 |---|---|
-| 前端 | React 19, TypeScript, Vite, Zustand, framer-motion, @dnd-kit |
+| 前端 | React 19, TypeScript, Vite, Zustand, @dnd-kit |
 | 后端 | FastAPI, pydantic v2, httpx, openai |
 | 渲染 | Pillow（服务端页面渲染器，原生竖排排版） |
 | 导出 | ReportLab (PDF), Pillow / ZIP |
@@ -144,7 +164,7 @@ Windows 直接运行 `run.bat`。
 
 ## 🤝 参与贡献
 
-欢迎 Issue 与 PR。后端测试：`python -m pytest backend/tests/`（129 通过）。
+欢迎 Issue 与 PR。后端测试：`python -m pytest backend/tests/`（263 通过）。
 提交前请勿提交 `data/` 下的任何内容——那是用户的私有数据。
 
 ## 📄 许可
