@@ -194,6 +194,7 @@ def test_upscale_error_mapping(client, monkeypatch):
 
     # model download transport failure -> 502, not a bare 500
     import httpx
+    pytest.importorskip("onnxruntime")   # without it the endpoint 503s first
     from backend import inference as inf
 
     def boom(*a, **k):
