@@ -10,6 +10,7 @@ import json
 
 from .api import storyboard, prompt, assets, project, export, settings, layouts, archive, character_templates, characters, composer_templates, render, agent
 from .core.config import BASE_DIR, PROJECTS_DIR, ASSETS_DIR
+from .examples import seed_examples
 
 logger = logging.getLogger(__name__)
 
@@ -114,6 +115,7 @@ async def lifespan(app: FastAPI):
     # Disk-touching maintenance runs at server startup, not at import time,
     # so importing the app (tests, CLI helpers) never deletes files.
     _cleanup_orphan_assets()
+    seed_examples()
     yield
 
 
@@ -172,9 +174,12 @@ async def serve_frontend_paths(path: str):
 
 
 if __name__ == "__main__":
+    import os
     import sys
     import logging
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 5180
+    # Loopback by default; a container has to bind 0.0.0.0 to be reachable.
+    host = os.environ.get("AUTOMANGA_HOST", "127.0.0.1")
 
     # Enable our app loggers. Uvicorn's default log_config disables
     # pre-existing loggers (`disable_existing_loggers=True`), which silently
@@ -192,4 +197,4 @@ if __name__ == "__main__":
         logging.getLogger(name).setLevel(logging.INFO)
         logging.getLogger(name).propagate = True
 
-    uvicorn.run(app, host="127.0.0.1", port=port, log_level="info")
+    uvicorn.run(app, host=host, port=port, log_level="info")

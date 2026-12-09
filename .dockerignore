@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+data
+docs
+skills
+frontend/node_modules
+frontend/dist
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.omo
+.audit
+.workbuddy
+.debug-journal.md
+*.log

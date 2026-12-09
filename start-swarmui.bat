@@ -9,7 +9,32 @@ REM  HTTP_PROXY is set in the environment, those loopback requests
 REM  get routed through the proxy and the backend never connects.
 REM ============================================================
 setlocal
-cd /d "D:\AI\SwarmUI\SwarmUI"
+cd /d "%~dp0"
+
+REM ------------------------------------------------------------
+REM  Where is SwarmUI? Set SWARMUI_DIR once and this launcher finds it
+REM  forever; otherwise the usual install locations are probed.
+REM ------------------------------------------------------------
+if not defined SWARMUI_DIR (
+    for %%D in (
+        "%USERPROFILE%\SwarmUI"
+        "%USERPROFILE%\SwarmUI\SwarmUI"
+        "C:\SwarmUI"
+    ) do (
+        if not defined SWARMUI_DIR if exist "%%~D\src\bin\live_release\SwarmUI.exe" set "SWARMUI_DIR=%%~D"
+    )
+)
+if not defined SWARMUI_DIR (
+    echo [x] SwarmUI not found.
+    echo.
+    echo     Point SWARMUI_DIR at the folder that holds src\bin\live_release\SwarmUI.exe:
+    echo         set SWARMUI_DIR=D:\path\to\SwarmUI
+    echo         start-swarmui.bat
+    echo.
+    pause
+    exit /b 1
+)
+cd /d "%SWARMUI_DIR%"
 
 set "HTTP_PROXY="
 set "HTTPS_PROXY="

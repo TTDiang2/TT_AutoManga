@@ -1,0 +1,10 @@
+services:
+  automanga:
+    build: .
+    ports:
+      - "5180:5180"
+    volumes:
+      - ./data:/app/data
+    environment:
+      AUTOMANGA_HOST: "0.0.0.0"
+    restart: unless-stopped

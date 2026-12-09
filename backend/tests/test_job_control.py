@@ -67,6 +67,7 @@ def env(tmp_path, monkeypatch):
     # which would touch the real data/ dir — neutralize it for tests
     import backend.main as main_mod
     monkeypatch.setattr(main_mod, "_cleanup_orphan_assets", lambda: None)
+    monkeypatch.setattr(main_mod, "seed_examples", lambda: None)
     from fastapi.testclient import TestClient
     from backend.main import app
     tc = TestClient(app)

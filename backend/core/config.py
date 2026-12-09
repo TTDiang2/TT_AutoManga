@@ -78,9 +78,9 @@ class TaggerConfig(BaseModel):
     # resolution: own data dir → these external dirs (READ-ONLY reuse of
     # e.g. kohya_ss's downloaded wd14_tagger_model) → pinned download
     default_provider: str = "wd14"
-    model_dirs: list[str] = [
-        r"D:\AI\kohya_ss-26.0.0\kohya_ss-26.0.0\wd14_tagger_model",
-    ]
+    # Point this at an existing wd14_tagger_model folder to reuse models you
+    # already downloaded; empty means "download into data/models on first use".
+    model_dirs: list[str] = []
     # RESERVED extension point (M2-T3): future third-party tagging providers
     # will be described here. Intentionally uninterpreted today — no adapter
     # is implemented until a real provider exists (E 节红线 7).

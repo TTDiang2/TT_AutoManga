@@ -34,6 +34,7 @@ REM    Alias in WindowsApps shadows the real install and drops
 REM    you on an interpreter without the dependencies.
 REM ------------------------------------------------------------
 set "PY="
+if exist ".venv\Scripts\python.exe" call :try_py ".venv\Scripts\python.exe"
 call :try_py "py" "-3.10"
 call :try_py "py" "-3.12"
 call :try_py "py" "-3"
@@ -42,16 +43,62 @@ call :try_py "%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
 call :try_py "python"
 call :try_py "python3"
 
-if not defined PY goto :no_python
+if defined PY goto :have_python
 
+REM ------------------------------------------------------------
+REM 3) Nothing usable: bootstrap a private .venv (first run only).
+REM ------------------------------------------------------------
+echo [i] No Python environment with the dependencies found.
+echo [i] Creating .venv and installing backend requirements...
+echo.
+call :try_venv "py" "-3"
+call :try_venv "python" ""
+call :try_venv "%LOCALAPPDATA%\Programs\Python\Python310\python.exe" ""
+call :try_venv "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" ""
+if not exist ".venv\Scripts\python.exe" goto :no_python
+
+".venv\Scripts\python.exe" -m pip install --upgrade pip
+".venv\Scripts\python.exe" -m pip install -r backend\requirements.txt
+if errorlevel 1 (
+    echo [x] Dependency install failed - see the pip output above.
+    pause
+    goto :end
+)
+set PY=".venv\Scripts\python.exe"
+
+:have_python
 echo [i] interpreter: !PY!
 echo [i] address    : %BASE%
+
+REM ------------------------------------------------------------
+REM 4) The backend serves the built UI; build it on first run.
+REM ------------------------------------------------------------
+if exist "frontend\dist\index.html" goto :frontend_ready
+where npm >nul 2>&1
+if errorlevel 1 (
+    echo [x] Node.js 22+ is required to build the web UI ^(npm not found^).
+    echo     Install it from https://nodejs.org/ and run run.bat again.
+    pause
+    goto :end
+)
+echo [i] Building the web UI ^(first run only, takes a minute^)...
+pushd frontend
+call npm ci
+call npm run build
+popd
+if not exist "frontend\dist\index.html" (
+    echo [x] Frontend build failed - see the output above.
+    pause
+    goto :end
+)
+
+:frontend_ready
 echo [i] storyboard+pages work without SwarmUI; for image generation
 echo     also run: start-swarmui.bat
 echo.
 
 REM ------------------------------------------------------------
-REM 3) Port taken by something else (health check failed above).
+REM 5) Port taken by something else (health check failed above).
 REM ------------------------------------------------------------
 netstat -ano | findstr ":%PORT% " | findstr "LISTENING" >nul 2>&1
 if not errorlevel 1 (
@@ -85,8 +132,13 @@ if errorlevel 1 exit /b 0
 set PY="%~1" %~2
 exit /b 0
 
+:try_venv
+if exist ".venv\Scripts\python.exe" exit /b 0
+"%~1" %~2 -m venv .venv >nul 2>&1
+exit /b 0
+
 :no_python
-echo [x] No usable Python found (need 3.10+ with fastapi and uvicorn).
+echo [x] No usable Python found (need 3.10+).
 echo.
 echo     The "python" on PATH is the WindowsApps alias stub, which
 echo     points at an interpreter without these packages. Fix any one:

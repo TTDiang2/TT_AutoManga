@@ -1,0 +1,1496 @@
+{
+  "name": "魏征斩龙王",
+  "panels": [
+    {
+      "id": "p01",
+      "scene": "清晨的泾河河畔，渔夫张稍背着渔网，正向白须老者袁守诚拱手道别，晨雾中的河面有一叶小舟",
+      "characters": [
+        "张稍",
+        "袁守诚"
+      ],
+      "location": "河畔",
+      "dialogue": "袁守诚：每日一尾金色鲤鱼，保你满网满舱。\n张稍：先生神算，句句不虚！",
+      "shot": "wide",
+      "image": "/api/assets/file/d11ca224e4ce419284f085572dbf0c2f"
+    },
+    {
+      "id": "p02",
+      "scene": "幽暗的水府之中，绿皮肤的夜叉隐在水草阴影里偷听岸上人语，双目在暗中发光",
+      "characters": [
+        "夜叉"
+      ],
+      "location": "水府",
+      "dialogue": "夜叉：再让他算下去，泾河水族都要被打尽了！",
+      "shot": "medium",
+      "image": "/api/assets/file/b8d18475eeaa4f96954102831ad5f841"
+    },
+    {
+      "id": "p03",
+      "scene": "夜叉脸色大变，猛然转身向龙宫深处疾游而去，身后拖出一串气泡",
+      "characters": [
+        "夜叉"
+      ],
+      "location": "水府",
+      "dialogue": "",
+      "shot": "close-up",
+      "image": "/api/assets/file/24b4010b44e843ac8f1782c71396ba05"
+    },
+    {
+      "id": "p04",
+      "scene": "长安街边卦摊前，白衣秀士（龙王化身）与袁守诚隔案对视，布幡招展，围观人群探头",
+      "characters": [
+        "龙王",
+        "袁守诚"
+      ],
+      "location": "卦摊",
+      "dialogue": "龙王：明日何时下雨？雨量几何？\n袁守诚：辰时布云，巳时发雷，午时落雨，未时雨足，共三尺三寸零四十八点。",
+      "shot": "wide",
+      "image": "/api/assets/file/9d3c0f442e384a0fad591f48e61f9a88"
+    },
+    {
+      "id": "p05",
+      "scene": "白衣秀士面部特写，嘴角挑起一丝阴冷的笑意，龙瞳微缩",
+      "characters": [
+        "龙王"
+      ],
+      "location": "卦摊",
+      "dialogue": "龙王：雨点由我执掌。我偏不降——看你这卦摊还开不开得成！",
+      "shot": "close-up",
+      "image": "/api/assets/file/ab1c60797e0c493ea5f21225da5e33d8"
+    },
+    {
+      "id": "p06",
+      "scene": "天空轰然裂开金光，金甲力士立于云端宣读玉帝圣旨，金光如瀑倾泻，天地变色",
+      "characters": [
+        "金衣力士"
+      ],
+      "location": "天界",
+      "dialogue": "金衣力士：玉帝有旨——泾河龙王，明日辰时布云，巳时发雷，未时雨足，三尺三寸零四十八点，不得有误！",
+      "shot": "splash",
+      "image": "/api/assets/file/6db4e470c18b424db200adccd78eaccc"
+    },
+    {
+      "id": "p07",
+      "scene": "龙王额头渗出冷汗的极致特写，竖瞳骤然收缩，一滴汗珠滑落",
+      "characters": [
+        "龙王"
+      ],
+      "location": "卦摊",
+      "dialogue": "龙王：连时辰点数……都分毫不差？！",
+      "shot": "extreme-close-up",
+      "image": "/api/assets/file/1430660ee8d9423f96d4c22af0b8a989"
+    },
+    {
+      "id": "p08",
+      "scene": "白衣龙王扑通跪倒在卦摊前，袁守诚垂目抚须，袖袍被风掀起",
+      "characters": [
+        "龙王",
+        "袁守诚"
+      ],
+      "location": "卦摊",
+      "dialogue": "龙王：先生救我！\n袁守诚：你难逃明日一斩。监斩官，正是当朝宰相魏征。唯有一计——去求唐王，拖住魏征。",
+      "shot": "medium",
+      "image": "/api/assets/file/91097d283e444f22b6d4ba74c8777878"
+    },
+    {
+      "id": "p09",
+      "scene": "深夜唐宫寝殿，李世民于榻上惊坐，半透明的龙王魂魄跪在榻前叩首",
+      "characters": [
+        "龙王",
+        "李世民"
+      ],
+      "location": "唐宫",
+      "dialogue": "龙王：陛下救我！明日午时三刻，魏征梦中斩我！\n李世民：既是贤卿监斩，朕替你留人便是。",
+      "shot": "medium",
+      "image": "/api/assets/file/1abdf1686fa6476cab782c4ccfdd6ed7"
+    },
+    {
+      "id": "p10",
+      "scene": "次日宫中棋亭，李世民与魏征对弈围棋，李世民执棋不动频频望向天色，魏征神色如常",
+      "characters": [
+        "李世民",
+        "魏征"
+      ],
+      "location": "唐宫",
+      "dialogue": "李世民：丞相，陪朕再下一局。\n魏征：臣——遵旨。",
+      "shot": "wide",
+      "image": "/api/assets/file/a0fef8ad5e5a453384d4de16e7c8fb03"
+    },
+    {
+      "id": "p11",
+      "scene": "魏征伏在棋案边假寐，额角渗汗，手中仍捏着一枚白色棋子",
+      "characters": [
+        "魏征"
+      ],
+      "location": "唐宫",
+      "dialogue": "",
+      "shot": "close-up",
+      "image": "/api/assets/file/a72c60bf44b14ca3b0722a7f90de3561"
+    },
+    {
+      "id": "p12",
+      "scene": "魏征的元神立于云海之上，官袍化作灿灿战甲，手提三尺青锋长剑，目射寒星",
+      "characters": [
+        "魏征"
+      ],
+      "location": "天界",
+      "dialogue": "魏征：泾河龙王！私改雨旨，触犯天条——还不伏诛！",
+      "shot": "medium",
+      "image": "/api/assets/file/1e3ca03a35b04c2c95e2405758df70e1"
+    },
+    {
+      "id": "p13",
+      "scene": "全页大格：青色巨龙在云海中翻身狂逃，魏征提剑自金光中俯冲追斩，剑光如长虹划破云海",
+      "characters": [
+        "龙王",
+        "龙真身"
+      ],
+      "location": "天界",
+      "dialogue": "龙王：饶命——！！",
+      "shot": "splash",
+      "image": "/api/assets/file/6158127d1a934e548713646c020ba6b7"
+    },
+    {
+      "id": "p14",
+      "scene": "龙首坠落的极致特写，龙目圆睁，断颈处云气翻涌",
+      "characters": [
+        "龙真身"
+      ],
+      "location": "天界",
+      "dialogue": "",
+      "shot": "extreme-close-up",
+      "image": "/api/assets/file/ab21e9f45bfd4bec9e0c25662f7cacd9"
+    },
+    {
+      "id": "p15",
+      "scene": "长安街市之中，巨大的龙头轰然坠地，四周百姓惊骇奔逃，摊位倾倒，灯笼摇晃",
+      "characters": [
+        "张稍"
+      ],
+      "location": "长安街",
+      "dialogue": "张稍：龙头！天上——掉下龙头了！",
+      "shot": "wide",
+      "image": "/api/assets/file/19d5f199089c4d469c1fc05c5817922e"
+    },
+    {
+      "id": "p16",
+      "scene": "深夜宫门之外，魏征按剑而立，与持械的宫门守卫共同护住殿门，火把猎猎",
+      "characters": [
+        "魏征"
+      ],
+      "location": "唐宫",
+      "dialogue": "魏征：陛下受惊了。今夜，臣等彻夜守护。",
+      "shot": "medium",
+      "image": "/api/assets/file/d3cfbc9f48e74565bc12200b0fdb8cf0"
+    },
+    {
+      "id": "p17",
+      "scene": "李世民病榻惊坐，冷汗涔涔，丝帷之后隐约有一条青色龙影游动张口",
+      "characters": [
+        "龙王",
+        "龙真身"
+      ],
+      "location": "唐宫",
+      "dialogue": "龙王：还我命来——！",
+      "shot": "close-up",
+      "image": "/api/assets/file/95a53c21ec7545869d032ed9e9e0f263"
+    },
+    {
+      "id": "p18",
+      "scene": "白衣观音现身殿中，柳枝轻挥，一道青光自殿中袅袅散去，龙影消融",
+      "characters": [
+        "观音"
+      ],
+      "location": "唐宫",
+      "dialogue": "观音：冤魂既散——此，正是西天取经之缘起。",
+      "shot": "medium",
+      "image": "/api/assets/file/07e651fdc17b49d599f649a5690025ca"
+    },
+    {
+      "id": "p19",
+      "scene": "结尾空镜：雨过天晴的泾河，波浪东流，天光重明，一叶渔舟远去",
+      "characters": [],
+      "location": "河畔",
+      "dialogue": "一梦斩龙，缘起西游。",
+      "shot": "wide",
+      "image": "/api/assets/file/1dba233df0ad4b2f9b56e7fdac971169"
+    }
+  ],
+  "settings": {
+    "style": "中国传统水墨漫画风格，宣纸质感，淡彩晕染，笔锋遒劲，唐代传奇氛围，构图讲究留白",
+    "bible": "唐贞观年间，泾河龙王与卦师袁守诚赌雨，私改玉帝旨意的下雨时辰点数，被判死罪，监斩官为宰相魏征。龙王求唐王李世民相救，李世民次日拖魏征下棋，魏征却伏案入梦，魂升天界挥剑斩龙，龙头坠于长安市集。此后龙王冤魂夜夜索命，引出秦琼尉迟恭守门、观音点化，终成西天取经之缘起。",
+    "characters": [
+      {
+        "name": "魏征",
+        "prompt_block": "魏征：一位须发皆黑、面容刚毅的唐代老臣，长髯垂胸，眼神锐利如剑，身穿绣云纹的深绛色官袍，头戴黑纱幞头"
+      },
+      {
+        "name": "龙王",
+        "prompt_block": "泾河龙王的人形化身：一位面色苍白的儒雅白衣秀士，长发如雪，额头隐现两只小小的龙角，瞳孔是竖立的龙瞳"
+      },
+      {
+        "name": "龙真身",
+        "prompt_block": "泾河龙王真身：一条青蓝色的中华巨龙，鹿角蛇身，遍体鳞甲，金色双目，颌下长须，鬃毛飞扬，在云中翻腾"
+      },
+      {
+        "name": "袁守诚",
+        "prompt_block": "袁守诚：一位仙风道骨的白须老者，算命先生，灰色道袍，手持竹签，神情从容，目光洞悉天机"
+      },
+      {
+        "name": "李世民",
+        "prompt_block": "唐太宗李世民：中年帝王，身穿金色龙袍，头戴垂玉珠的冠冕，面容威严而仁厚"
+      },
+      {
+        "name": "张稍",
+        "prompt_block": "张稍：一个朴实的渔夫，戴斗笠，穿粗布短褐，肩上挂着渔网"
+      },
+      {
+        "name": "夜叉",
+        "prompt_block": "泾河巡水夜叉：绿色皮肤的水中精怪，双目发光，湿发披散，臂上有鳞"
+      },
+      {
+        "name": "金衣力士",
+        "prompt_block": "天界金衣力士：金甲天神使者，周身金光，立于云端，威严肃穆"
+      },
+      {
+        "name": "观音",
+        "prompt_block": "观音菩萨：白衣女神，衣袂飘飘，手持柳枝与净瓶，头后有圆光，宝相庄严慈悲"
+      }
+    ],
+    "locations": [
+      {
+        "name": "河畔",
+        "prompt_block": "场景：清晨的泾河河畔，芦苇摇曳，晨雾弥漫，水面上一叶木舟"
+      },
+      {
+        "name": "水府",
+        "prompt_block": "场景：幽深的泾河水府之内，深蓝水色，气泡上浮，珊瑚殿柱，沉没的古代宫殿"
+      },
+      {
+        "name": "卦摊",
+        "prompt_block": "场景：长安街边的卦摊，布幡上写着汉字，小桌焚香，青烟袅袅"
+      },
+      {
+        "name": "长安街",
+        "prompt_block": "场景：唐代长安街市，木构店铺，红灯笼，行人如织"
+      },
+      {
+        "name": "唐宫",
+        "prompt_block": "场景：唐宫内殿，朱红立柱，烛光摇曳，丝帷垂落，香烟缭绕"
+      },
+      {
+        "name": "天界",
+        "prompt_block": "场景：天界云海，金光破云而出，仙气缭绕的天庭之境"
+      }
+    ]
+  },
+  "composerPages": [
+    {
+      "id": "167e274c959c4517b16d38e915c7626c",
+      "name": "cover",
+      "templateId": "cover",
+      "width": 600,
+      "height": 900,
+      "order": 0,
+      "elements": [
+        {
+          "id": "bc4246ba0c944014919bde9ceab37f9c",
+          "type": "image",
+          "src": "/api/assets/file/1a547cce969a4641954443fbef6eb898",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 100,
+          "rotation": 0,
+          "zIndex": 0,
+          "locked": false,
+          "visible": true,
+          "frameBorderWidth": 0
+        },
+        {
+          "id": "81063fb706ed4dc793d2cc0cc3d8e775",
+          "type": "text",
+          "content": "魏征斩龙王",
+          "x": 8,
+          "y": 6,
+          "width": 84,
+          "height": 16,
+          "rotation": 0,
+          "zIndex": 1,
+          "locked": false,
+          "visible": true,
+          "fontSize": 76,
+          "fontFamily": "",
+          "color": "#f5f0e6",
+          "direction": "horizontal",
+          "fontWeight": "bold",
+          "textAlign": "center",
+          "strokeWidth": 6,
+          "strokeColor": "#000000"
+        },
+        {
+          "id": "e0839809ad4b40fd9c3e3848acff8a0f",
+          "type": "text",
+          "content": "唐传奇 · 梦斩泾龙",
+          "x": 12,
+          "y": 23,
+          "width": 76,
+          "height": 8,
+          "rotation": 0,
+          "zIndex": 2,
+          "locked": false,
+          "visible": true,
+          "fontSize": 30,
+          "fontFamily": "",
+          "color": "#f5f0e6",
+          "direction": "horizontal",
+          "fontWeight": "normal",
+          "textAlign": "center",
+          "strokeWidth": 3,
+          "strokeColor": "#000000"
+        }
+      ]
+    },
+    {
+      "id": "6be0f702f92d4c628998a41361109798",
+      "name": "ch1-p1",
+      "templateId": "dyn-2-slant",
+      "width": 600,
+      "height": 900,
+      "order": 1,
+      "elements": [
+        {
+          "type": "image",
+          "x": 2,
+          "y": 2,
+          "width": 96,
+          "height": 44,
+          "rotation": 0,
+          "label": "1",
+          "corners": {
+            "tl": {
+              "x": 0,
+              "y": 0
+            },
+            "tr": {
+              "x": 100,
+              "y": 0
+            },
+            "br": {
+              "x": 100,
+              "y": 90
+            },
+            "bl": {
+              "x": 0,
+              "y": 100
+            }
+          },
+          "id": "cd24edbcb6b143cda10410690366cfbc",
+          "zIndex": 0,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/d11ca224e4ce419284f085572dbf0c2f"
+        },
+        {
+          "type": "image",
+          "x": 2,
+          "y": 48,
+          "width": 47,
+          "height": 50,
+          "rotation": 0,
+          "label": "2",
+          "corners": {
+            "tl": {
+              "x": 0,
+              "y": 6
+            },
+            "tr": {
+              "x": 100,
+              "y": 0
+            },
+            "br": {
+              "x": 100,
+              "y": 100
+            },
+            "bl": {
+              "x": 0,
+              "y": 100
+            }
+          },
+          "id": "56899da3ae004c8eb7cd01754f3eaf8d",
+          "zIndex": 1,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/24b4010b44e843ac8f1782c71396ba05"
+        },
+        {
+          "type": "image",
+          "x": 51,
+          "y": 48,
+          "width": 47,
+          "height": 50,
+          "rotation": 0,
+          "label": "3",
+          "corners": {
+            "tl": {
+              "x": 0,
+              "y": 0
+            },
+            "tr": {
+              "x": 100,
+              "y": 6
+            },
+            "br": {
+              "x": 100,
+              "y": 100
+            },
+            "bl": {
+              "x": 0,
+              "y": 94
+            }
+          },
+          "id": "45d026340a994a3f81b7612cc9deecda",
+          "zIndex": 2,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/b8d18475eeaa4f96954102831ad5f841"
+        },
+        {
+          "id": "118b9bf279444911b3beab99b0fc5335",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "每日一尾金色鲤鱼，保你满网满舱。",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "left",
+          "x": 6.8,
+          "y": 3.76,
+          "width": 20.11,
+          "height": 18.66,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "袁守诚",
+          "zIndex": 3
+        },
+        {
+          "id": "5fff897bd04f4ee39508b58f348deeac",
+          "type": "bubble",
+          "bubbleType": "shout",
+          "text": "先生神算，句句不虚！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "right",
+          "x": 30,
+          "y": 16,
+          "width": 18.03,
+          "height": 14.95,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "张稍",
+          "zIndex": 4
+        },
+        {
+          "id": "615135f392ed4bb5b55fbfc970101947",
+          "type": "bubble",
+          "bubbleType": "shout",
+          "text": "再让他算下去，泾河水族都要被打尽了！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 53.35,
+          "y": 50.0,
+          "width": 22.43,
+          "height": 20.82,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "夜叉",
+          "zIndex": 5
+        }
+      ]
+    },
+    {
+      "id": "775c4033bef54957839094d0a889382e",
+      "name": "ch1-p2",
+      "templateId": "manga-2h",
+      "width": 600,
+      "height": 900,
+      "order": 2,
+      "elements": [
+        {
+          "type": "image",
+          "x": 2.0,
+          "y": 2.0,
+          "width": 47.0,
+          "height": 96.0,
+          "rotation": 0,
+          "label": "1",
+          "id": "eddfe85c356f4240bcd29a0b520c6560",
+          "zIndex": 0,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/ab1c60797e0c493ea5f21225da5e33d8"
+        },
+        {
+          "type": "image",
+          "x": 51.0,
+          "y": 2.0,
+          "width": 47.0,
+          "height": 96.0,
+          "rotation": 0,
+          "label": "2",
+          "id": "6a41550c9cbf4498b7294c4077a09fdd",
+          "zIndex": 1,
+          "locked": false,
+          "visible": true,
+          "corners": {
+            "tl": {
+              "x": 0,
+              "y": 4
+            },
+            "tr": {
+              "x": 100,
+              "y": 0
+            },
+            "br": {
+              "x": 100,
+              "y": 96
+            },
+            "bl": {
+              "x": 0,
+              "y": 100
+            }
+          },
+          "src": "/api/assets/file/9d3c0f442e384a0fad591f48e61f9a88"
+        },
+        {
+          "id": "1c2a8afa1946447abff83e7e273b5ce4",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "明日何时下雨？",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "left",
+          "x": 53.35,
+          "y": 5.84,
+          "width": 20.11,
+          "height": 10.78,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "龙王",
+          "zIndex": 2
+        },
+        {
+          "id": "b6e3498215f24e6e85db7cf5fed4869a",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "雨量几何？",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 70.51,
+          "y": 15.99,
+          "width": 16.16,
+          "height": 8.15,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "zIndex": 3
+        },
+        {
+          "id": "a7199c3202a14e67ad847d98bde58b81",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "辰时布云，巳时发雷，午时落雨，未时雨足，共三尺三寸零四十八点。",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "right",
+          "x": 53.35,
+          "y": 67.19,
+          "width": 16.16,
+          "height": 31.81,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "袁守诚",
+          "zIndex": 4
+        },
+        {
+          "id": "88041cfec17f432580d86fecacd2e154",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "雨点由我执掌。",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 4.35,
+          "y": 5.84,
+          "width": 12.22,
+          "height": 13.4,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "龙王",
+          "zIndex": 5
+        },
+        {
+          "id": "693e4e7574bf4995901dfde682bf8318",
+          "type": "bubble",
+          "bubbleType": "shout",
+          "text": "我偏不降——看你这卦摊还开不开得成！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 18.98,
+          "y": 37.45,
+          "width": 13.63,
+          "height": 29.61,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "zIndex": 6
+        }
+      ]
+    },
+    {
+      "id": "5dba62c8d8b34af899781691d9e879a6",
+      "name": "ch1-p3",
+      "templateId": "photo-full",
+      "width": 600,
+      "height": 900,
+      "order": 3,
+      "elements": [
+        {
+          "type": "image",
+          "x": 2.0,
+          "y": 2.0,
+          "width": 96.0,
+          "height": 96.0,
+          "rotation": 0,
+          "label": "1",
+          "id": "116b98f8a132470c9fb644a2ecd8823b",
+          "zIndex": 0,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/6db4e470c18b424db200adccd78eaccc"
+        },
+        {
+          "id": "6d83f5effbdb422a89ad3fbcb80066e3",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "玉帝有旨——泾河龙王，明日辰时布云，巳时发雷，未时雨足，三尺三寸零四十八点，不得有误！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 6.5,
+          "y": 5,
+          "width": 18.03,
+          "height": 46,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "金衣力士",
+          "zIndex": 1
+        }
+      ]
+    },
+    {
+      "id": "1cccdcf6c18b4317a22992d8d093de24",
+      "name": "ch1-p4",
+      "templateId": "grid-21",
+      "width": 600,
+      "height": 900,
+      "order": 4,
+      "elements": [
+        {
+          "type": "image",
+          "x": 2.0,
+          "y": 2.0,
+          "width": 47.0,
+          "height": 47.0,
+          "rotation": 0,
+          "label": "1",
+          "id": "7b291a43f15649258797f1dce6e7b255",
+          "zIndex": 0,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/91097d283e444f22b6d4ba74c8777878"
+        },
+        {
+          "type": "image",
+          "x": 51.0,
+          "y": 2.0,
+          "width": 47.0,
+          "height": 47.0,
+          "rotation": 0,
+          "label": "2",
+          "id": "09bbb84dfa8241ddbd459b6bc292d538",
+          "zIndex": 1,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/1430660ee8d9423f96d4c22af0b8a989"
+        },
+        {
+          "type": "image",
+          "x": 2.0,
+          "y": 51.0,
+          "width": 96.0,
+          "height": 47.0,
+          "rotation": 0,
+          "label": "3",
+          "id": "e85bccfa846f4919b5f414104588d620",
+          "zIndex": 2,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/1abdf1686fa6476cab782c4ccfdd6ed7"
+        },
+        {
+          "id": "88222412bc094b3a89cd06eb1677ab2b",
+          "type": "bubble",
+          "bubbleType": "whisper",
+          "text": "连时辰点数……",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 53.35,
+          "y": 3.88,
+          "width": 12.22,
+          "height": 13.4,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "龙王",
+          "zIndex": 3
+        },
+        {
+          "id": "1eca31d83a7f4d3495e2ef09a97f6d58",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "都分毫不差？！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 70.51,
+          "y": 16.66,
+          "width": 16.16,
+          "height": 10.78,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "zIndex": 4
+        },
+        {
+          "id": "b72b3ce831e44b37aafb3dfd77a76b32",
+          "type": "bubble",
+          "bubbleType": "shout",
+          "text": "先生救我！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "left",
+          "x": 4.35,
+          "y": 3.88,
+          "width": 18.03,
+          "height": 9.09,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "龙王",
+          "zIndex": 6
+        },
+        {
+          "id": "ac7b8a06a8c84203a085fbf4f3eee4da",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "你难逃明日一斩。",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "right",
+          "x": 25.46,
+          "y": 16.66,
+          "width": 20.11,
+          "height": 10.78,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "袁守诚",
+          "zIndex": 7
+        },
+        {
+          "id": "6eb71ae06c9c4ef88af18f7ad9256a2a",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "监斩官，正是当朝宰相魏征。唯有一计——去求唐王，拖住魏征。",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 4.3,
+          "y": 28.5,
+          "width": 30.0,
+          "height": 19.0,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "zIndex": 8
+        },
+        {
+          "id": "2234fe3a8787460b88742b018e01eb5b",
+          "type": "bubble",
+          "bubbleType": "shout",
+          "text": "陛下救我！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "left",
+          "x": 6.8,
+          "y": 52.88,
+          "width": 18.03,
+          "height": 9.09,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "龙王",
+          "zIndex": 9
+        },
+        {
+          "id": "2e18c67ced5d4e04afc07b3703e15d01",
+          "type": "bubble",
+          "bubbleType": "shout",
+          "text": "明日午时三刻，魏征梦中斩我！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 25.83,
+          "y": 72.76,
+          "width": 18.03,
+          "height": 17.88,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "zIndex": 10
+        },
+        {
+          "id": "8da0b143401c479bb8052c781c22938c",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "既是贤卿监斩，朕替你留人便是。",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "right",
+          "x": 6.8,
+          "y": 82.97,
+          "width": 16.16,
+          "height": 16.03,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "李世民",
+          "zIndex": 11
+        }
+      ]
+    },
+    {
+      "id": "4bf792110e9242fa9b380bf9f7512069",
+      "name": "ch1-p5",
+      "templateId": "dyn-2-slant",
+      "width": 600,
+      "height": 900,
+      "order": 5,
+      "elements": [
+        {
+          "type": "image",
+          "x": 2,
+          "y": 2,
+          "width": 96,
+          "height": 44,
+          "rotation": 0,
+          "label": "1",
+          "corners": {
+            "tl": {
+              "x": 0,
+              "y": 0
+            },
+            "tr": {
+              "x": 100,
+              "y": 0
+            },
+            "br": {
+              "x": 100,
+              "y": 90
+            },
+            "bl": {
+              "x": 0,
+              "y": 100
+            }
+          },
+          "id": "780436f3c45d47809d85fb4bed4c9ffb",
+          "zIndex": 0,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/a0fef8ad5e5a453384d4de16e7c8fb03"
+        },
+        {
+          "type": "image",
+          "x": 2,
+          "y": 48,
+          "width": 47,
+          "height": 50,
+          "rotation": 0,
+          "label": "2",
+          "corners": {
+            "tl": {
+              "x": 0,
+              "y": 6
+            },
+            "tr": {
+              "x": 100,
+              "y": 0
+            },
+            "br": {
+              "x": 100,
+              "y": 100
+            },
+            "bl": {
+              "x": 0,
+              "y": 100
+            }
+          },
+          "id": "1304f3deae03447888d6158b2a745f05",
+          "zIndex": 1,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/1e3ca03a35b04c2c95e2405758df70e1"
+        },
+        {
+          "type": "image",
+          "x": 51,
+          "y": 48,
+          "width": 47,
+          "height": 50,
+          "rotation": 0,
+          "label": "3",
+          "corners": {
+            "tl": {
+              "x": 0,
+              "y": 0
+            },
+            "tr": {
+              "x": 100,
+              "y": 6
+            },
+            "br": {
+              "x": 100,
+              "y": 100
+            },
+            "bl": {
+              "x": 0,
+              "y": 94
+            }
+          },
+          "id": "a6df6a5e9f414d06a404d45aff33ee95",
+          "zIndex": 2,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/a72c60bf44b14ca3b0722a7f90de3561"
+        },
+        {
+          "id": "5ca87c8bb0ec492589b143b07187bfcb",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "丞相，陪朕再下一局。",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "left",
+          "x": 6.8,
+          "y": 3.76,
+          "width": 16.16,
+          "height": 13.4,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "李世民",
+          "zIndex": 3
+        },
+        {
+          "id": "99de9c97d3ce41c0a96b111f28209e46",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "臣——遵旨。",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "right",
+          "x": 23.96,
+          "y": 13.91,
+          "width": 16.16,
+          "height": 8.15,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "魏征",
+          "zIndex": 4
+        },
+        {
+          "id": "cf9917ad5578445ca089de4054677bb3",
+          "type": "bubble",
+          "bubbleType": "shout",
+          "text": "泾河龙王！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 4.35,
+          "y": 50.0,
+          "width": 18.03,
+          "height": 9.09,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "魏征",
+          "zIndex": 5
+        },
+        {
+          "id": "2472e52e58e9431688d1d9cc39d178d5",
+          "type": "bubble",
+          "bubbleType": "shout",
+          "text": "私改雨旨，触犯天条——还不伏诛！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 27.78,
+          "y": 72.82,
+          "width": 22.43,
+          "height": 20.82,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "zIndex": 6
+        },
+        {
+          "type": "text",
+          "content": "滴答",
+          "direction": "horizontal",
+          "color": "#f2ead8",
+          "strokeColor": "#141414",
+          "fontWeight": "bold",
+          "textAlign": "center",
+          "x": 72,
+          "y": 6,
+          "width": 18,
+          "height": 8,
+          "rotation": -4,
+          "fontSize": 26,
+          "strokeWidth": 4,
+          "id": "68ef4d745e6c487bbe201e89748ee76c",
+          "locked": false,
+          "visible": true,
+          "zIndex": 7
+        }
+      ]
+    },
+    {
+      "id": "b03332823b1844e78f32d9eb69578aeb",
+      "name": "ch1-p6",
+      "templateId": "photo-full",
+      "width": 600,
+      "height": 900,
+      "order": 6,
+      "elements": [
+        {
+          "type": "image",
+          "x": 2.0,
+          "y": 2.0,
+          "width": 96.0,
+          "height": 96.0,
+          "rotation": 0,
+          "label": "1",
+          "id": "69fec5d35be4466580eecbe2b2e6e6e5",
+          "zIndex": 0,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/6158127d1a934e548713646c020ba6b7"
+        },
+        {
+          "id": "73385f05ae654605b471c4b1c904dfdf",
+          "type": "bubble",
+          "bubbleType": "shout",
+          "text": "饶命——！！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 6.8,
+          "y": 5.84,
+          "width": 18.03,
+          "height": 9.09,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "龙王",
+          "zIndex": 1
+        },
+        {
+          "type": "text",
+          "content": "轰",
+          "direction": "horizontal",
+          "color": "#f2ead8",
+          "strokeColor": "#141414",
+          "fontWeight": "bold",
+          "textAlign": "center",
+          "x": 8,
+          "y": 58,
+          "width": 34,
+          "height": 18,
+          "rotation": -8,
+          "fontSize": 72,
+          "strokeWidth": 8,
+          "id": "0b1fe6283a2743558d7c50cca037de1b",
+          "locked": false,
+          "visible": true,
+          "zIndex": 2
+        }
+      ]
+    },
+    {
+      "id": "6b89d02cb3a8416ca8c50f967bdac5be",
+      "name": "ch1-p7",
+      "templateId": "grid-12",
+      "width": 600,
+      "height": 900,
+      "order": 7,
+      "elements": [
+        {
+          "type": "image",
+          "x": 2.0,
+          "y": 2.0,
+          "width": 96.0,
+          "height": 47.0,
+          "rotation": 0,
+          "label": "1",
+          "id": "a1d58f323898496cb213654043061f05",
+          "zIndex": 0,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/ab21e9f45bfd4bec9e0c25662f7cacd9"
+        },
+        {
+          "type": "image",
+          "x": 2.0,
+          "y": 51.0,
+          "width": 47.0,
+          "height": 47.0,
+          "rotation": 0,
+          "label": "2",
+          "id": "9cf9d2b5c47747a1b6163eed37d50454",
+          "zIndex": 1,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/d3cfbc9f48e74565bc12200b0fdb8cf0"
+        },
+        {
+          "type": "image",
+          "x": 51.0,
+          "y": 51.0,
+          "width": 47.0,
+          "height": 47.0,
+          "rotation": 0,
+          "label": "3",
+          "id": "f93599a0df21480091d8ce9e7e88a82c",
+          "zIndex": 2,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/19d5f199089c4d469c1fc05c5817922e"
+        },
+        {
+          "id": "ef0143765e314614ab9b4d3b744bfc43",
+          "type": "bubble",
+          "bubbleType": "shout",
+          "text": "龙头！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 53.35,
+          "y": 52.88,
+          "width": 13.63,
+          "height": 9.09,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "张稍",
+          "zIndex": 3
+        },
+        {
+          "id": "9c421cf3b0494a178ab08edd75090c09",
+          "type": "bubble",
+          "bubbleType": "shout",
+          "text": "天上——掉下龙头了！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 72.38,
+          "y": 69.83,
+          "width": 18.03,
+          "height": 14.95,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "zIndex": 4
+        },
+        {
+          "id": "3557f01667b944a2be8d6c23a83a526c",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "陛下受惊了。",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 4.35,
+          "y": 52.88,
+          "width": 16.16,
+          "height": 8.15,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "魏征",
+          "zIndex": 5
+        },
+        {
+          "id": "ed42819be95b453b84f0c5b2a6d1ef3b",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "今夜，臣等彻夜守护。",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 21.51,
+          "y": 68.28,
+          "width": 16.16,
+          "height": 13.4,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "zIndex": 6
+        },
+        {
+          "type": "text",
+          "content": "轰隆",
+          "direction": "horizontal",
+          "color": "#f2ead8",
+          "strokeColor": "#141414",
+          "fontWeight": "bold",
+          "textAlign": "center",
+          "x": 52,
+          "y": 85,
+          "width": 30,
+          "height": 13,
+          "rotation": -6,
+          "fontSize": 46,
+          "strokeWidth": 6,
+          "id": "abd4c57ee4f44481bcc2eb3c6ed6f7fe",
+          "locked": false,
+          "visible": true,
+          "zIndex": 7
+        }
+      ]
+    },
+    {
+      "id": "7b739585c82c4ab2ba4549f55839ddb7",
+      "name": "ch1-p8",
+      "templateId": "manga-3",
+      "width": 600,
+      "height": 900,
+      "order": 8,
+      "elements": [
+        {
+          "type": "image",
+          "x": 2.0,
+          "y": 2.0,
+          "width": 96.0,
+          "height": 47.0,
+          "rotation": 0,
+          "label": "1",
+          "id": "853843723065467bb31c818d9ac143d1",
+          "zIndex": 0,
+          "locked": false,
+          "visible": true,
+          "src": "/api/assets/file/95a53c21ec7545869d032ed9e9e0f263"
+        },
+        {
+          "type": "image",
+          "x": 2.0,
+          "y": 51.0,
+          "width": 47.0,
+          "height": 47.0,
+          "rotation": 0,
+          "label": "2",
+          "id": "83767fc2121446a2be1cdcd18d04b350",
+          "zIndex": 1,
+          "locked": false,
+          "visible": true,
+          "corners": {
+            "tl": {
+              "x": 0,
+              "y": 4
+            },
+            "tr": {
+              "x": 100,
+              "y": 0
+            },
+            "br": {
+              "x": 100,
+              "y": 96
+            },
+            "bl": {
+              "x": 0,
+              "y": 100
+            }
+          },
+          "src": "/api/assets/file/1dba233df0ad4b2f9b56e7fdac971169"
+        },
+        {
+          "type": "image",
+          "x": 51.0,
+          "y": 51.0,
+          "width": 47.0,
+          "height": 47.0,
+          "rotation": 0,
+          "label": "3",
+          "id": "8599d5a18a544c649b22a99583f7da3e",
+          "zIndex": 2,
+          "locked": false,
+          "visible": true,
+          "corners": {
+            "tl": {
+              "x": 0,
+              "y": 0
+            },
+            "tr": {
+              "x": 97,
+              "y": 5
+            },
+            "br": {
+              "x": 100,
+              "y": 100
+            },
+            "bl": {
+              "x": 3,
+              "y": 95
+            }
+          },
+          "src": "/api/assets/file/07e651fdc17b49d599f649a5690025ca"
+        },
+        {
+          "id": "b517122c28744b9498dd3c80f0b00d8b",
+          "type": "bubble",
+          "bubbleType": "shout",
+          "text": "还我命来——！",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 6.8,
+          "y": 3.88,
+          "width": 13.63,
+          "height": 14.95,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "龙王",
+          "zIndex": 3
+        },
+        {
+          "id": "58a99bd0cc724a02adbb95951d3ad30e",
+          "type": "bubble",
+          "bubbleType": "speech",
+          "text": "冤魂既散——此，正是西天取经之缘起。",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 53.35,
+          "y": 52.88,
+          "width": 20.11,
+          "height": 18.66,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "speaker": "观音",
+          "zIndex": 4
+        },
+        {
+          "id": "0d8ea69c916043f18da6931425486679",
+          "type": "bubble",
+          "bubbleType": "narration",
+          "text": "一梦斩龙，缘起西游。",
+          "direction": "vertical",
+          "fontSize": 14,
+          "backgroundColor": "#ffffff",
+          "borderColor": "#000000",
+          "tailPosition": "top",
+          "x": 4.35,
+          "y": 52.88,
+          "width": 16.16,
+          "height": 13.4,
+          "rotation": 0,
+          "locked": false,
+          "visible": true,
+          "zIndex": 5
+        }
+      ]
+    }
+  ],
+  "id": "example-wei-zheng",
+  "updatedAt": "2026-10-24T09:49:29.691097+00:00"
+}
