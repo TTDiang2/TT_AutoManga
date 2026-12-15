@@ -11,15 +11,11 @@
 
 **[English](README.md) · [简体中文](README.zh-CN.md)**
 
+50 秒产品宣传片 · [下载 1080p 高清原片](https://github.com/TTDiang2/TT_AutoManga/releases/download/v0.2.0/TT_AutoManga-main-v2-no-url.mp4)
+
 </div>
 
-<p align="center">
-  <a href="https://github.com/TTDiang2/TT_AutoManga/releases/download/v0.2.0/TT_AutoManga-main-v2-no-url.mp4">
-    <img src="docs/assets/TT_AutoManga-preview.webp" width="800"
-         alt="看 Agent 如何用 TT_AutoManga 自动分镜、出图、排版，再移开挡住龙王眼睛的对白气泡。">
-  </a><br>
-  <strong><a href="https://github.com/TTDiang2/TT_AutoManga/releases/download/v0.2.0/TT_AutoManga-main-v2-no-url.mp4">下载有声版产品宣传片</a></strong> · 50 秒 · 1080p MP4
-</p>
+https://github.com/user-attachments/assets/a0d6b457-05b2-455a-83e2-e4866ab0f288
 
 ---
 
