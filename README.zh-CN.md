@@ -13,6 +13,14 @@
 
 </div>
 
+<p align="center">
+  <a href="https://github.com/TTDiang2/TT_AutoManga/releases/download/v0.2.0/TT_AutoManga-main-v2-no-url.mp4">
+    <img src="docs/assets/TT_AutoManga-preview.webp" width="800"
+         alt="看 Agent 如何用 TT_AutoManga 自动分镜、出图、排版，再移开挡住龙王眼睛的对白气泡。">
+  </a><br>
+  <strong><a href="https://github.com/TTDiang2/TT_AutoManga/releases/download/v0.2.0/TT_AutoManga-main-v2-no-url.mp4">下载有声版产品宣传片</a></strong> · 50 秒 · 1080p MP4
+</p>
+
 ---
 
 ## 它做什么

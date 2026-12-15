@@ -14,6 +14,14 @@ agent — same data, same API.
 
 </div>
 
+<p align="center">
+  <a href="https://github.com/TTDiang2/TT_AutoManga/releases/download/v0.2.0/TT_AutoManga-main-v2-no-url.mp4">
+    <img src="docs/assets/TT_AutoManga-preview.webp" width="800"
+         alt="Watch an agent use TT_AutoManga to plan panels, generate artwork, lay out pages and fix a misplaced speech bubble.">
+  </a><br>
+  <strong><a href="https://github.com/TTDiang2/TT_AutoManga/releases/download/v0.2.0/TT_AutoManga-main-v2-no-url.mp4">Download the demo with sound</a></strong> · 50 seconds · 1080p MP4 · Chinese captions
+</p>
+
 ---
 
 ## What it does
